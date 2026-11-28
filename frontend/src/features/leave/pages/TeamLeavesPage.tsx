@@ -1,3 +1,7 @@
+/**
+ * Leave approval screen. Users with the leave:view:any permission see every request in the company ("Leave decisions"); otherwise it shows only the person's team ("Team leave").
+ * A rejection needs a written reason so the employee knows why.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { decideLeave, leaveErrorMessage, listTeamLeaves, type TeamLeaveFilter } from "../services/teamLeaveService";
 import { can } from "../../../shared/lib/roles";

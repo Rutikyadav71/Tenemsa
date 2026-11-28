@@ -1,4 +1,4 @@
-# Frontend design system and shell (Phase 9)
+# Frontend design system and shell
 
 ## Theme
 - `src/styles/tokens.css` holds every colour, radius and shadow as CSS variables. Dark is the default; `:root[data-theme="light"]` overrides them. Existing screens use the same variable names, so they follow the theme automatically.
@@ -81,3 +81,25 @@ Run the backend seeder (`docs/seed-data.md`) and sign in as `owner@demo-001.test
 **Checks run on every route** (admin, employee and public, light, dark and phone width): no console errors or crashes when the API fails, no horizontal overflow, no blank pages, and no serious accessibility findings from axe-core (WCAG A and AA rules). Not covered by these checks: colour contrast of every state, screen-reader testing by a person, and real-data layouts.
 
 **Motion:** the public site stops all looping animation when the system asks for reduced motion. The dashboard scene keeps a few slow, small movements in that case (see `hero.css`); remove the `animation` rules there if you want it fully still.
+
+## Quick access (Phase 12, round two)
+
+Features are reachable from where people work, not only from the side menu:
+
+- **New menu** in the top bar (`layouts/shell/QuickCreate.tsx`): apply for leave, check in, message someone, ask Tenemsa AI, add employee, send announcement and more, filtered by permission.
+- **Shortcut tiles** on the dashboard (`features/dashboard/components/Shortcuts.tsx`).
+- Both read one list, `layouts/shell/quickActions.ts`. To add a shortcut, add a line there.
+- In pages: Attendance links to Apply for leave; the Employees table links names to profiles and has a Message button; People cards and profiles have Message.
+
+## Buttons and motion
+
+All buttons share one style in `shared/ui/ui.css` (`.tn-btn`): lift on hover, press on click, light sweep on primary, theme colours only, so it works in light and dark. Reduced-motion users get colour changes only. The public site adds a scroll progress bar, word-by-word headline, count-up numbers, a timeline that draws as you scroll and a sticky "how to use it" walkthrough (`features/marketing/components/UseStories.tsx`).
+
+## Public pages (no sign-in)
+Home, How it works, Contact, Privacy, Terms, `/jobs` (search, filters, sort, saved jobs, email alerts), `/jobs/:id`, `/companies`, `/careers/:slug`, `/jobs/saved`, `/jobs/alerts/confirm|unsubscribe`, plus the sign-in and registration screens. They share `PublicLayout` (header, footer) and the `.mk-*` and `.jb-*` styles in `features/marketing/components/marketing.css`. Pages in `features/marketing/pages`, small shared pieces in `features/marketing/components`, API calls in `features/marketing/services`.
+
+Rules that keep the site looking like a real product:
+- Never show server error text that was not written for people. Use `errorMessage(error, "Friendly fallback")` from `shared/lib/errors`.
+- No placeholder, demo or internal wording in any screen. Empty states say what to do next.
+- Saved jobs live only in the visitor's browser (`services/savedJobs.ts`).
+- `shared/ui/ErrorBoundary` wraps the whole app (see `main.tsx`).

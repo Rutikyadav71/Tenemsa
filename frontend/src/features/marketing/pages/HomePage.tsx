@@ -1,9 +1,18 @@
+/**
+ * Public landing page for Tenemsa: hero, feature grid, product showcase, role views, latest jobs and FAQ, all inside the marketing layout.
+ */
 import { Link } from "react-router-dom";
 import { LuBookOpenText, LuCalendarCheck, LuClock3, LuKanban, LuLock, LuMessagesSquare, LuSparkles, LuUsersRound } from "react-icons/lu";
 import PublicLayout from "../components/PublicLayout";
-import HeroMock from "../components/HeroMock";
+import HeroShot from "../components/HeroShot";
+import Showcase from "../components/Showcase";
+import ThemeCompare from "../components/ThemeCompare";
+import PrivateSection from "../components/PrivateSection";
+import Faq from "../components/Faq";
+import LatestJobs from "../components/LatestJobs";
 import WorkflowSteps from "../components/WorkflowSteps";
 import Reveal from "../components/Reveal";
+import CountUp from "../components/CountUp";
 import { ROLES } from "../content";
 
 const FEATURES = [
@@ -21,8 +30,9 @@ export default function HomePage() {
   return (
     <PublicLayout>
       <section className="mk-hero">
+        <i className="mk-orb mk-orb1" aria-hidden="true" /><i className="mk-orb mk-orb2" aria-hidden="true" />
         <div className="mk-hero-copy">
-          <h1>Run your whole company <em>on Tenemsa</em></h1>
+          <h1><span className="w" style={{ ["--d" as string]: "0ms" }}>Run</span> <span className="w" style={{ ["--d" as string]: "90ms" }}>your</span> <span className="w" style={{ ["--d" as string]: "180ms" }}>whole</span> <span className="w" style={{ ["--d" as string]: "270ms" }}>company</span> <em className="w" style={{ ["--d" as string]: "380ms" }}>on Tenemsa</em></h1>
           <p>People, leave, attendance, projects, chat and an AI assistant in one secure workspace, with the right access for owners, admins, HR, managers and employees.</p>
           <div className="mk-cta">
             <Link className="tn-btn tn-btn-primary tn-btn-lg" to="/register">Create your workspace</Link>
@@ -30,7 +40,13 @@ export default function HomePage() {
           </div>
           <p className="mk-hero-note">Start on the free plan. Already have a workspace? <Link to="/workspace">Sign in</Link>.</p>
         </div>
-        <HeroMock />
+        <HeroShot />
+      </section>
+
+      <section className="mk-stats" aria-label="Tenemsa in numbers">
+        {[{ n: 6, s: "", l: "roles with their own view" }, { n: 41, s: "", l: "separate permissions" }, { n: 4, s: "", l: "steps to get started" }, { n: 1, s: "", l: "private workspace per company" }].map((x, i) => (
+          <Reveal key={x.l} delay={i * 70} variant="zoom" className="mk-stat"><strong><CountUp to={x.n} suffix={x.s} /></strong><span>{x.l}</span></Reveal>
+        ))}
       </section>
 
       <section className="mk-section" aria-labelledby="how">
@@ -39,11 +55,13 @@ export default function HomePage() {
         <div className="mk-more"><Link to="/how-it-works">Read the full walkthrough</Link></div>
       </section>
 
+      <Showcase />
+
       <section className="mk-section" aria-labelledby="inside">
         <Reveal><h2 id="inside">What's inside</h2></Reveal>
         <div className="mk-grid">
           {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={(i % 4) * 50} className="mk-feature">
+            <Reveal key={f.title} delay={(i % 4) * 60} variant="zoom" className="mk-feature">
               <div className="ic" aria-hidden="true">{f.icon}</div>
               <b>{f.title}</b><span>{f.text}</span>
             </Reveal>
@@ -55,13 +73,19 @@ export default function HomePage() {
         <Reveal><h2 id="roles">The right view for every role</h2><p className="mk-lead">People only see what their role allows, and the server checks it again on every request.</p></Reveal>
         <div className="mk-grid mk-roles">
           {ROLES.map((r, i) => (
-            <Reveal key={r.role} delay={i * 50} className="mk-role">
+            <Reveal key={r.role} delay={i * 70} variant={i % 2 ? "right" : "left"} className="mk-role">
               <b>{r.role}</b><span>{r.text}</span>
               <ul>{r.can.map(c => <li key={c}>{c}</li>)}</ul>
             </Reveal>
           ))}
         </div>
       </section>
+
+      <LatestJobs />
+
+      <ThemeCompare />
+      <PrivateSection />
+      <Faq />
 
       <section className="mk-cta-band">
         <Reveal>

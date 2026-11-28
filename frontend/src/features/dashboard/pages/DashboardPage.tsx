@@ -1,3 +1,7 @@
+/**
+ * Home dashboard for both the admin and user workspaces. The greeting and wording depend on the signed-in role, and each block (company overview, approvals, tasks, meetings, attendance, quick links) appears only if the person has the matching permission.
+ * A "needs attention" list pulls together pending leave, overdue tasks, a missed check-in and unread alerts.
+ */
 import { useMemo, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axiosInstance from "../../../shared/api/axiosInstance";
@@ -14,6 +18,7 @@ import {
 } from "react-icons/lu";
 import HeroScene from "../components/HeroScene";
 import GettingStarted from "../../help/components/GettingStarted";
+import AttentionPanel, { type AttentionItem } from "../components/AttentionPanel";
 import KpiCard from "../components/KpiCard";
 import ListCard from "../components/ListCard";
 import OverviewCharts from "../components/OverviewCharts";
@@ -94,6 +99,14 @@ export default function DashboardPage() {
     { label: "Open chat", to: `${base}/chat`, show: perms.chat, icon: <LuMessagesSquare size={16} /> },
   ];
 
+  const attention: AttentionItem[] = [];
+  const pendingForMe = perms.teamLeave ? (approvals.data ?? []).length : perms.adminLeave ? (o?.leave.pending ?? 0) : 0;
+  if (pendingForMe > 0) attention.push({ id: "leave", icon: <LuCalendarClock size={17} />, tone: "warn", text: `${pendingForMe} leave request${pendingForMe === 1 ? " is" : "s are"} waiting for your decision`, hint: "People are waiting for an answer", to: perms.adminLeave ? `${base}/leaves` : `${base}/team-leaves`, action: "Review" });
+  if ((m?.overdueIssues ?? 0) > 0) attention.push({ id: "overdue", icon: <LuTriangleAlert size={17} />, tone: "bad", text: `${m!.overdueIssues} of your tasks ${m!.overdueIssues === 1 ? "is" : "are"} overdue`, hint: "Move them on or change the due date", to: `${base}/projects`, action: "Open tasks" });
+  if (perms.attendance && !todayRow.loading && !todayRow.failed && !todayRow.data?.checkIn) attention.push({ id: "checkin", icon: <LuClock3 size={17} />, tone: "info", text: "You haven't checked in today", to: `${base}/attendance`, action: "Check in" });
+  if ((m?.pendingLeaveRequests ?? 0) > 0 && perms.apply) attention.push({ id: "myleave", icon: <LuCalendarCheck size={17} />, tone: "info", text: `${m!.pendingLeaveRequests} of your leave requests ${m!.pendingLeaveRequests === 1 ? "is" : "are"} waiting for approval`, to: empId ? `${base}/leaves/employee/${empId}` : `${base}/apply-leave`, action: "View" });
+  if ((m?.unreadNotifications ?? 0) > 0) attention.push({ id: "alerts", icon: <LuBell size={17} />, tone: "info", text: `${m!.unreadNotifications} unread alert${m!.unreadNotifications === 1 ? "" : "s"}`, to: `${base}/notifications`, action: "Read" });
+
   const exportCsv = () => { if (o) downloadCsv(`tenemsa-${o.scope === "COMPANY" ? "company" : "team"}-overview.csv`, overviewToCsv(o)); };
 
   return (
@@ -112,6 +125,26 @@ export default function DashboardPage() {
 
       {can("user:create") && <GettingStarted base={base} />}
 
+      <div className={`db-top${perms.attendance ? " with-today" : ""}`}>
+        <AttentionPanel items={attention} loading={me.loading && !m} />
+        {perms.attendance && (
+          <section className="db-today" aria-label="Today">
+            <div className="db-attn-head"><h2>Today</h2><span className="s">Your attendance</span></div>
+            <div className="db-pad">
+              {todayRow.loading ? <span className="s">Checking…</span>
+                : todayRow.failed ? <Button variant="secondary" size="sm" onClick={todayRow.reload}>Try again</Button>
+                : todayRow.data?.checkIn ? (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <span style={{ justifySelf: "start" }}><Badge tone={todayRow.data.checkOut ? "neutral" : "success"} dot>{todayRow.data.checkOut ? "Checked out" : "Checked in"}</Badge></span>
+                    <div className="db-time"><span>In</span><b>{String(todayRow.data.checkIn).slice(0, 5)}</b>{todayRow.data.checkOut && <><span>Out</span><b>{String(todayRow.data.checkOut).slice(0, 5)}</b></>}</div>
+                    <Link to={`${base}/attendance`} className="tn-btn tn-btn-secondary tn-btn-sm" style={{ justifySelf: "start" }}>Open attendance</Link>
+                  </div>
+                ) : <div style={{ display: "grid", gap: 10 }}><span style={{ fontSize: 13, color: "var(--text-2)" }}>You haven't checked in yet.</span><Link to={`${base}/attendance`} className="tn-btn tn-btn-primary" style={{ justifySelf: "start" }}>Check in now</Link></div>}
+            </div>
+          </section>
+        )}
+      </div>
+
       {perms.overview && (
         <>
           <div className="db-section-title">{o?.scope === "TEAM" ? "Your teams" : "Company"}</div>
@@ -122,10 +155,10 @@ export default function DashboardPage() {
               <KpiCard label="People" value={o?.headcount} icon={<LuUsersRound size={16} />} loading={overview.loading} to={perms.adminLeave || can("user:view:any") ? `${base}/employees` : undefined} />
               <KpiCard label="Pending leave" value={o?.leave.pending} tone={o && o.leave.pending > 0 ? "warn" : "default"} icon={<LuCalendarClock size={16} />} loading={overview.loading}
                 hint={o && o.leave.pending > 0 ? "Waiting for a decision" : "All caught up"} to={perms.adminLeave ? `${base}/leaves` : perms.teamLeave ? `${base}/team-leaves` : undefined} />
-              <KpiCard label="Off today" value={o?.leave.offToday.length} icon={<LuCalendarCheck size={16} />} loading={overview.loading}
+              <KpiCard label="Off today" to={perms.adminLeave ? `${base}/attendance` : undefined} value={o?.leave.offToday.length} icon={<LuCalendarCheck size={16} />} loading={overview.loading}
                 hint={o?.leave.offToday.length ? o.leave.offToday.slice(0, 2).join(", ") + (o.leave.offToday.length > 2 ? ` +${o.leave.offToday.length - 2}` : "") : "Everyone is in"} />
               <KpiCard label="Attendance (30d)" value={pct(o?.attendance.presentRate ?? null)} tone="good" icon={<LuClock3 size={16} />} loading={overview.loading}
-                hint={o?.attendance.averageWorkHours != null ? `${o.attendance.averageWorkHours} h average day` : undefined} />
+                hint={o?.attendance.averageWorkHours != null ? `${o.attendance.averageWorkHours} h average day` : undefined} progress={o?.attendance.presentRate ?? null} />
               {o?.projects && <KpiCard label="Overdue work" value={o.projects.overdueIssues} tone={o.projects.overdueIssues > 0 ? "bad" : "default"} icon={<LuTriangleAlert size={16} />} to={`${base}/projects`} />}
             </div>
           )}
@@ -136,10 +169,10 @@ export default function DashboardPage() {
       {me.failed ? <Alert tone="error"><span>Your summary couldn't be loaded. <button type="button" className="db-retry" onClick={me.reload}>Try again</button></span></Alert> : (
       <div className="db-kpis">
         <KpiCard label="Open tasks" value={m?.openIssues} icon={<LuListTodo size={16} />} loading={me.loading} to={perms.projects ? `${base}/projects` : undefined} />
-        <KpiCard label="Overdue" value={m?.overdueIssues} tone={m && m.overdueIssues > 0 ? "bad" : "default"} icon={<LuCircleAlert size={16} />} loading={me.loading} />
+        <KpiCard label="Overdue" value={m?.overdueIssues} tone={m && m.overdueIssues > 0 ? "bad" : "default"} icon={<LuCircleAlert size={16} />} loading={me.loading} to={perms.projects ? `${base}/projects` : undefined} />
         {perms.apply && <KpiCard label="My leave requests" value={m?.pendingLeaveRequests} icon={<LuCalendarClock size={16} />} loading={me.loading}
           hint={m ? `${m.leaveDaysApprovedThisYear} approved days this year` : undefined} to={empId ? `${base}/leaves/employee` : undefined} />}
-        {perms.attendance && <KpiCard label="My attendance" value={pct(m?.presentRateLast30Days ?? null)} tone="good" icon={<LuClock3 size={16} />} loading={me.loading} hint="Last 30 days" to={`${base}/attendance`} />}
+        {perms.attendance && <KpiCard label="My attendance" value={pct(m?.presentRateLast30Days ?? null)} tone="good" icon={<LuClock3 size={16} />} loading={me.loading} hint="Last 30 days" to={`${base}/attendance`} progress={m?.presentRateLast30Days ?? null} />}
         <KpiCard label="Unread alerts" value={m?.unreadNotifications} tone={m && m.unreadNotifications > 0 ? "warn" : "default"} icon={<LuBell size={16} />} loading={me.loading} to={`${base}/notifications`} />
       </div>)}
 
@@ -175,22 +208,6 @@ export default function DashboardPage() {
         </div>
 
         <div className="db-stack">
-          {perms.attendance && (
-            <Card pad={false}>
-              <CardHeader title="Today" subtitle="Your attendance" />
-              <div className="db-pad">
-                {todayRow.loading ? <span className="s">Checking…</span>
-                  : todayRow.failed ? <Button variant="secondary" size="sm" onClick={todayRow.reload}>Try again</Button>
-                  : todayRow.data?.checkIn ? (
-                    <div style={{ display: "grid", gap: 6 }}>
-                      <Badge tone={todayRow.data.checkOut ? "neutral" : "success"} dot>{todayRow.data.checkOut ? "Checked out" : "Checked in"}</Badge>
-                      <div className="s" style={{ fontSize: 13 }}>In {String(todayRow.data.checkIn).slice(0, 5)}{todayRow.data.checkOut ? ` · Out ${String(todayRow.data.checkOut).slice(0, 5)}` : ""}</div>
-                    </div>
-                  ) : <div style={{ display: "grid", gap: 10 }}><span style={{ fontSize: 13, color: "var(--text-2)" }}>You haven't checked in yet.</span><Link to={`${base}/attendance`} className="tn-btn tn-btn-primary tn-btn-sm" style={{ justifySelf: "start" }}>Check in</Link></div>}
-              </div>
-            </Card>
-          )}
-
           {perms.meetings && (
             <ListCard title="Recent meetings" items={upcomingMeetings} loading={meetings.loading} failed={meetings.failed} onRetry={meetings.reload}
               empty={{ title: "No meetings yet", text: "Meeting notes you add are summarised here." }} keyOf={x => x.id} more={{ to: `${base}/meetings`, label: "All meetings" }}

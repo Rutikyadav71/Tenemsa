@@ -1,3 +1,4 @@
+/** Reusable chat screen for the AI assistants (HR assistant, connected-apps assistant). The caller supplies the ask() function, wording and suggestions; this component handles saved conversations, the 500-character limit, retry and error display. */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { LuCheck, LuCopy, LuHistory, LuMessageSquarePlus, LuPencil, LuRefreshCw, LuSend, LuSparkles, LuTrash2 } from "react-icons/lu";
 import { Alert, Button, Field, Input, Modal, Skeleton, useConfirm, useToast } from "../../../shared/ui";

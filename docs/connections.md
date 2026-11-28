@@ -89,3 +89,17 @@ Event times from Outlook come in the calendar's time zone (shown next to the tim
 - **Slack, Jira, Notion:** each needs its own app registration and has its own sign-in rules (Jira needs a site lookup after sign-in, Notion only sees pages the person shares with the app). Without accounts to test against, I did not ship providers I could not exercise. Each is one class implementing `ConnectorProvider`.
 - **Real MCP connector:** needs an MCP client library and lets a company point at a server URL, which opens server-side request forgery risks. Apps today are a fixed list; `ConnectorProvider` is where an MCP-backed provider would plug in, behind an allow-list set by the Tenemsa team.
 - **Drive/OneDrive files into the knowledge base** and **write actions** in apps: not built.
+
+## Company connections (round 5)
+
+Besides each person's own sign-in, an owner or admin can connect an app for the whole company (a shared Zoom or Google account, for example). It is stored once with `user_id = 0` and `connected_by_user_id` records which admin signed in.
+
+- Connect, disconnect and preview need `company:manage`: `POST /api/connections/{provider}/authorize-company`, `DELETE /api/connections/{provider}/company`, `GET /api/connections/{provider}/company/preview`. The list response has a `company` object per app (connected, status, account, connectedBy).
+- It counts toward the plan's connection limit.
+- It is used only by company features through `ConnectionService.companyConnection(...)` and `tokenFor(...)` (interview meetings are next). It is never read by "Ask my apps", which stays personal.
+- The token belongs to the admin's account at the app, so if that admin leaves, reconnect with another admin. The page says so.
+- Why no bring-your-own OAuth app: a company that wants its own Google or Microsoft app registration is a larger feature (per-company client id and secret, stored encrypted). Tenemsa keeps one platform app per provider and each company authorises it.
+
+
+## Account chooser
+The GitHub, Google and Microsoft authorise links send `prompt=select_account`, so a browser that is already signed in still asks which account to connect (Zoom has no such option).

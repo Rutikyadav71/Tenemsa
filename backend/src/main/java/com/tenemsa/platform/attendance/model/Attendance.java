@@ -2,6 +2,10 @@ package com.tenemsa.platform.attendance.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
+/**
+ * One attendance record per employee per day; the table is unique on company_id, emp_id and date.
+ * Always scope reads and writes by company_id. Status defaults to ABSENT until a check-in sets it.
+ */
 @Entity
 @Table(name="attendance",uniqueConstraints=@UniqueConstraint(columnNames={"company_id","emp_id","date"}),indexes=@Index(name="idx_attendance_company",columnList="company_id"))
 public class Attendance {

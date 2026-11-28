@@ -1,3 +1,7 @@
+/**
+ * Read-only server health page for system administrators: database, server time, Java version, memory in use,
+ * and row counts of the biggest tables.
+ */
 import { useEffect, useState } from "react";
 import { api, errText, fmtDate, fmtNum } from "../api/client";
 import { Alert, PageHead, Skeleton } from "../components/ui";

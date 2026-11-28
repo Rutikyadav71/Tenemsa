@@ -1,3 +1,7 @@
+/**
+ * Platform console audit log: every action taken in this console (sign-ins, failed logins, company freeze/close/restore and so on),
+ * newest first, 25 per page, filterable by action. Seen by the platform's system administrators only.
+ */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errText, fmtDate, type Page } from "../api/client";

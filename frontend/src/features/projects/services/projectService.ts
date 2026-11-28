@@ -1,3 +1,4 @@
+/** API calls for projects, issues, comments, sprints and project membership. MANAGER_ROLES mirrors the backend project:manage / issue:manage:any rule and is only used to show or hide controls; the server enforces it. */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type {
   Issue, IssueComment, IssueInput, IssueStatus, Person, Project, ProjectStatus, Sprint, SprintInput,
@@ -89,3 +90,17 @@ export async function assignToSprint(issueId: number, sprintId: number | null): 
 
 /** Roles that may create/edit projects and change any issue (mirrors project:manage / issue:manage:any). */
 export const MANAGER_ROLES = ["OWNER", "ADMIN", "MANAGER"];
+
+// ---- members and access ----
+export type ProjectRole = "LEAD" | "MEMBER" | "VIEWER";
+export interface ProjectMemberRow { empId: number; name: string; role: ProjectRole; implicit: boolean }
+export interface ProjectMembers { membersOnly: boolean; myRole: ProjectRole | ""; canManage: boolean; members: ProjectMemberRow[] }
+export const PROJECT_ROLES: { value: ProjectRole; label: string; hint: string }[] = [
+  { value: "LEAD", label: "Lead", hint: "Works on issues and manages who is in the project." },
+  { value: "MEMBER", label: "Member", hint: "Creates and works on issues." },
+  { value: "VIEWER", label: "Viewer", hint: "Can read, cannot change anything." },
+];
+export const getMembers = async (id: number) => (await axiosInstance.get<ProjectMembers>(`/api/projects/${id}/members`)).data;
+export const setMember = async (id: number, empId: number, role: ProjectRole) => (await axiosInstance.put<ProjectMembers>(`/api/projects/${id}/members`, { empId, role })).data;
+export const removeMember = async (id: number, empId: number) => (await axiosInstance.delete<ProjectMembers>(`/api/projects/${id}/members/${empId}`)).data;
+export const setAccess = async (id: number, membersOnly: boolean) => (await axiosInstance.put<ProjectMembers>(`/api/projects/${id}/access`, { membersOnly })).data;

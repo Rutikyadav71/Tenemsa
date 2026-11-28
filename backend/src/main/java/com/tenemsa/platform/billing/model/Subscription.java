@@ -10,7 +10,9 @@ public class Subscription {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "company_id", nullable = false) private Long companyId;
     @Column(name = "plan_code", nullable = false, length = 30) private String planCode;
-    @Column(name = "razorpay_subscription_id", nullable = false, unique = true, length = 60) private String razorpaySubscriptionId;
+    @Column(name = "gateway_subscription_id", nullable = false, unique = true, length = 60) private String gatewaySubscriptionId;
+    /** Which payment gateway owns this subscription (RAZORPAY, STRIPE). */
+    @Column(nullable = false, length = 12) private String gateway = "RAZORPAY";
     /** CREATED, AUTHENTICATED, ACTIVE, PENDING, HALTED, CANCELLED, COMPLETED, EXPIRED. */
     @Column(nullable = false, length = 20) private String status = "CREATED";
     @Column(name = "current_start") private LocalDateTime currentStart;
@@ -26,7 +28,8 @@ public class Subscription {
     public Long getId() { return id; }
     public Long getCompanyId() { return companyId; } public void setCompanyId(Long v) { companyId = v; }
     public String getPlanCode() { return planCode; } public void setPlanCode(String v) { planCode = v; }
-    public String getRazorpaySubscriptionId() { return razorpaySubscriptionId; } public void setRazorpaySubscriptionId(String v) { razorpaySubscriptionId = v; }
+    public String getGatewaySubscriptionId() { return gatewaySubscriptionId; } public void setGatewaySubscriptionId(String v) { gatewaySubscriptionId = v; }
+    public String getGateway() { return gateway; } public void setGateway(String v) { gateway = v; }
     public String getStatus() { return status; } public void setStatus(String v) { status = v; updatedAt = LocalDateTime.now(); }
     public LocalDateTime getCurrentStart() { return currentStart; } public void setCurrentStart(LocalDateTime v) { currentStart = v; }
     public LocalDateTime getCurrentEnd() { return currentEnd; } public void setCurrentEnd(LocalDateTime v) { currentEnd = v; }

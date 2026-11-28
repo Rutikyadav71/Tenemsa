@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /** Projects and the issues inside them. Everything is scoped to the caller's company (see ProjectService). */
 @Tag(name = "Projects", description = "Company-scoped projects and their issues")
@@ -65,6 +66,27 @@ public class ProjectController {
         projectService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    // ---- members and access (who may manage is checked in the service: a manager or the project's lead) ----
+    @PreAuthorize("hasAuthority('project:view')")
+    @GetMapping("/{id}/members")
+    public Map<String, Object> members(@PathVariable Long id) { return projectService.members(id); }
+
+    public record MemberRequest(Integer empId, String role) {}
+
+    @PreAuthorize("hasAuthority('project:view')")
+    @PutMapping("/{id}/members")
+    public Map<String, Object> setMember(@PathVariable Long id, @RequestBody MemberRequest r) { return projectService.setMember(id, r.empId(), r.role()); }
+
+    @PreAuthorize("hasAuthority('project:view')")
+    @DeleteMapping("/{id}/members/{empId}")
+    public Map<String, Object> removeMember(@PathVariable Long id, @PathVariable Integer empId) { return projectService.removeMember(id, empId); }
+
+    public record AccessRequest(boolean membersOnly) {}
+
+    @PreAuthorize("hasAuthority('project:view')")
+    @PutMapping("/{id}/access")
+    public Map<String, Object> access(@PathVariable Long id, @RequestBody AccessRequest r) { return projectService.setAccess(id, r.membersOnly()); }
 
     @PreAuthorize("hasAuthority('project:view')")
     @GetMapping("/{id}/issues")

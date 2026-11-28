@@ -1,3 +1,6 @@
+/**
+ * Public terms of use page, rendered as static legal text.
+ */
 import LegalPage from "../components/LegalPage";
 import { SITE } from "../../../shared/lib/site";
 
@@ -17,7 +20,7 @@ export default function TermsPage() {
       </ul>
 
       <h2>Plans, trials and payments</h2>
-      <p>You can start on the free plan. Paid plans are billed monthly through Razorpay and renew until cancelled. If a plan offers a free trial, the first payment is taken when the trial ends, and you can cancel before then to pay nothing. When you cancel, the plan stays until the end of the period you paid for. Plan changes take effect at the next renewal. Extra AI tokens bought as a top-up apply to the month they were bought in. Receipts shown in Tenemsa are proof of payment and are not tax invoices.</p>
+      <p>You can start on the free plan. Paid plans are billed monthly through our payment partner (Razorpay or Stripe) and renew until cancelled. If a plan offers a free trial, the first payment is taken when the trial ends, and you can cancel before then to pay nothing. When you cancel, the plan stays until the end of the period you paid for. Plan changes take effect at the next renewal or, with some payment partners, immediately with the difference prorated. Extra AI tokens bought as a top-up apply to the month they were bought in. Receipts shown in Tenemsa are proof of payment and are not tax invoices.</p>
 
       <h2>AI features</h2>
       <p>AI replies are generated automatically and can be incomplete or wrong. You are responsible for checking them before you act on them or send them to anyone.</p>

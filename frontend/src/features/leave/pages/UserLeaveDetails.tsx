@@ -1,3 +1,7 @@
+/**
+ * Shows one employee's leave requests, newest first, or a single request when opened from a notification (leaveId in the address).
+ * The workspace prefix (admin or user) is taken from the current URL so links stay in the same area.
+ */
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { LuArrowLeft, LuCalendarX2 } from "react-icons/lu";

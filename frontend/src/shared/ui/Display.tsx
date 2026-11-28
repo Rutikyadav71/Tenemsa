@@ -1,3 +1,4 @@
+/** Shared presentational building blocks used across pages: Card, Badge, PageHeader, skeleton loaders, empty/error states, Alert and Pagination. No data fetching happens here. */
 import type { HTMLAttributes, ReactNode } from "react";
 import { LuCircleAlert, LuInbox } from "react-icons/lu";
 import { Button } from "./Button";

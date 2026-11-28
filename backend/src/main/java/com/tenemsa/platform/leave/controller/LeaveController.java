@@ -20,6 +20,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Leave endpoints for the caller's company. Applying needs leave:apply:self, and filing for someone else needs leave:approve:any.
+ * Deciding on requests is limited by permission and, for managers, by team membership.
+ */
 @RestController
 @RequestMapping("/api/leaves")
 public class LeaveController {

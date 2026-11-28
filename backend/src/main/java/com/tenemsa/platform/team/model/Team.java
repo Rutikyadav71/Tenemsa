@@ -2,6 +2,10 @@ package com.tenemsa.platform.team.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.*;
+/**
+ * A team inside one company (company_id), with its member employee ids and an optional team lead.
+ * Team membership and the lead are what manager-scoped checks elsewhere (for example team views of attendance and leave) are based on.
+ */
 @Entity @Table(name="teams",indexes=@Index(name="idx_teams_company",columnList="company_id"))
 public class Team {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;

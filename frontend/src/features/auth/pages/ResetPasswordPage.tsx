@@ -1,3 +1,4 @@
+/** Public page opened from the password-reset email link; takes the token from the URL and sets a new password via POST /api/auth/reset-password. */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LuCircleCheck, LuLink } from "react-icons/lu";

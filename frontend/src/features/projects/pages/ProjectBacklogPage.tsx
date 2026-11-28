@@ -1,3 +1,4 @@
+/** Backlog and sprint planning for one project: create, start and complete sprints and drag issues between the backlog and sprints. Only Owner, Admin and Manager can change anything, and never on an archived project. */
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {

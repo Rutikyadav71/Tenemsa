@@ -1,3 +1,4 @@
+/** Shared create/edit employee form used by Add Employee and Update Employee. The Role choice appears only when creating; Admin and HR accounts are created by the Owner from Roles & admins. */
 import { useState, type FormEvent } from "react";
 import { LuEye, LuEyeOff } from "react-icons/lu";
 import { Alert, Button, Field, Input, Select } from "../../../shared/ui";

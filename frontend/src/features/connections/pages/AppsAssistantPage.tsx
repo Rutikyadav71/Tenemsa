@@ -1,3 +1,7 @@
+/**
+ * Assistant that answers questions from the user's own connected apps (calendar, code, files) and shows a once-a-day "Your day" brief.
+ * Answers cite source links; each request counts against the company's AI allowance.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert, Button, Card, CardHeader, EmptyState, Skeleton } from "../../../shared/ui";

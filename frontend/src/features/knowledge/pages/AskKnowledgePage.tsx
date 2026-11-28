@@ -1,3 +1,7 @@
+/**
+ * Page where any signed-in user asks questions about company documents through the shared AI chat.
+ * Answers come only from documents the person is allowed to see and cite their sources; it shows a notice if Tenemsa AI is off for the company, unavailable, or has no documents yet.
+ */
 import { useEffect, useState } from "react";
 import { askKnowledge, kbStatus } from "../services/knowledgeService";
 import type { KbServiceStatus, KbSource } from "../../../shared/types/models";

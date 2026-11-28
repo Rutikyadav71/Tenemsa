@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SubscriptionRepository extends JpaRepository<Subscription, Long> {
-    Optional<Subscription> findByRazorpaySubscriptionId(String id);
+    Optional<Subscription> findByGatewaySubscriptionId(String id);
     List<Subscription> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
     List<Subscription> findByStatusIn(Collection<String> statuses);
     boolean existsByCompanyIdAndStatusIn(Long companyId, Collection<String> statuses);

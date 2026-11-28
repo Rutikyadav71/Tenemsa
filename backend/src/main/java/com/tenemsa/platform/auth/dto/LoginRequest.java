@@ -4,6 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 
+/**
+ * Request body for sign-in. The optional workspace slug restricts login to that company, and rememberMe asks for a longer-lived refresh token.
+ * The captcha proof is checked by the controller and ignored when the human check is switched off.
+ */
 public class LoginRequest {
     @NotBlank(message = "Email is required.") @Size(max = 255, message = "Email is too long.")
     public String email;
@@ -17,6 +21,11 @@ public class LoginRequest {
     // present, the account must belong to that company or login is refused.
     @Size(max = 100, message = "Workspace is too long.")
     public String workspace;
+
+    // The human check (see CaptchaService). Ignored when the check is switched off.
+    public com.tenemsa.platform.security.captcha.CaptchaProof captcha;
+    public com.tenemsa.platform.security.captcha.CaptchaProof getCaptcha() { return captcha; }
+    public void setCaptcha(com.tenemsa.platform.security.captcha.CaptchaProof captcha) { this.captcha = captcha; }
 
     public String getEmail() {
         return email;

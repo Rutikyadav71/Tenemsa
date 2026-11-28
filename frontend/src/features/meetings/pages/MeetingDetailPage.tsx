@@ -1,3 +1,7 @@
+/**
+ * One AI-drafted meeting summary. While it is a draft it can be edited and approved; approving locks it, and only then can its action items
+ * be turned into issues in an active project. Deleting removes the summary and its original notes.
+ */
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {

@@ -1,9 +1,15 @@
+/**
+ * Monthly attendance calendar. With isAdmin it shows everyone's records (GET /api/attendance/range) and lets an admin mark attendance; otherwise it shows the signed-in employee's own records, summary and check-in/check-out clock.
+ * WEEKEND and HOLIDAY are display-only states computed in the browser, never stored.
+ */
 import { useEffect, useState, useCallback } from "react";
 import axiosInstance from "../../../shared/api/axiosInstance";
 import { getEmployees } from "../../employees/services/EmployeeService";
 import type { Attendance, AttendanceStatus, User } from "../../../shared/types/models";
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Select, Skeleton, useToast, type Tone } from "../../../shared/ui";
-import { LuChevronLeft, LuChevronRight, LuLogIn, LuLogOut, LuPencil } from "react-icons/lu";
+import { Link, useLocation } from "react-router-dom";
+import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuLogIn, LuLogOut, LuPencil } from "react-icons/lu";
+import { can } from "../../../shared/lib/roles";
 import "./attendance.css";
 
 // WEEKEND/HOLIDAY are synthetic, frontend-only calendar states — never
@@ -29,6 +35,7 @@ interface AttendancePageProps { isAdmin: boolean; }
 
 export default function AttendancePage({ isAdmin }: AttendancePageProps) {
   const toast = useToast();
+  const loc = useLocation();
   const empId     = Number(localStorage.getItem("empId")) || 0;
   const today     = new Date();
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -169,6 +176,7 @@ export default function AttendancePage({ isAdmin }: AttendancePageProps) {
               : !todayRec.checkOut
                 ? <Button variant="danger" icon={<LuLogOut size={16} />} loading={marking} onClick={handleCheckOut}>Check out</Button>
                 : <Badge tone="success">Done for today · {todayRec.workHours}h logged</Badge>}
+            {can("leave:apply:self") && <Link to={`/${loc.pathname.split("/")[1]}/apply-leave`} className="tn-btn tn-btn-secondary"><LuCalendarDays size={16} aria-hidden="true" /> Apply for leave</Link>}
           </div>
         ) : undefined} />
 

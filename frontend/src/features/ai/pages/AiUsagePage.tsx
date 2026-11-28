@@ -1,3 +1,4 @@
+/** AI usage report: request counts per day over a selectable period (GET /api/ai/usage) alongside the current AI status for the company. */
 import { useCallback, useEffect, useState } from "react";
 import { getAiStatus, getAiUsage } from "../services/aiService";
 import type { AiStatus, AiUsage } from "../../../shared/types/models";

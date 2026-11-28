@@ -136,6 +136,25 @@ export const GUIDES: Guide[] = [
       { title: "Try today's brief", text: "The Your day card summarises today. It is made once a day and counts toward the company's AI allowance." },
     ] },
 
+  { id: "profile", title: "My profile", summary: "Keep your details up to date and choose what colleagues see.", path: "profile",
+    steps: [
+      { title: "Open your profile", text: "Choose your name or photo in the top bar, or My profile in the menu." },
+      { title: "Fill in a card", text: "Each card has its own Edit button and saves on its own. About holds your headline, bio, skills and links; Work and location holds your phone, city, time zone and how you work." },
+      { title: "Follow Profile strength", text: "The list under your photo shows what is still missing. Choose an item and the right card opens." },
+      { title: "Keep private things private", text: "Personal details and your emergency contact are seen only by you, the company owner and HR. Your birthday is hidden from colleagues unless you switch it on, and then only the day and month show." },
+      { title: "Check how others see you", text: "Choose How others see me at the top to preview your profile as a colleague sees it." },
+    ],
+    tips: ["Job title, joining date and who you report to are set by HR, not by you.", "Your work email is set by your company. Ask HR or an admin to change it."] },
+
+  { id: "people", title: "People", summary: "Find colleagues and open their profiles.", navId: "people", path: "people",
+    steps: [
+      { title: "Search", text: "Type a name, department, job title or skill, for example Kubernetes." },
+      { title: "Filter", text: "Use the department list to narrow it down." },
+      { title: "Open a profile", text: "Choose a person to see their role, location, local time and how to reach them." },
+      { title: "Message them", text: "Press Message on a person's card, or on their profile, to jump straight into a chat with them." },
+      { title: "Coming up", text: "The top of the page shows birthdays (only for people who chose to show theirs) and work anniversaries from the next two weeks." },
+    ] },
+
   { id: "announcements", title: "Announcements", summary: "Tell everyone, a role, a team or specific people.", perms: ["announcement:send"], navId: "announcements", path: "announcements",
     steps: [
       { title: "Write it", text: "Add a Subject and a Message." },
@@ -145,7 +164,7 @@ export const GUIDES: Guide[] = [
 
   { id: "chat", title: "Chat", summary: "Message colleagues and share files.", perms: ["chat:use"], navId: "chat", path: "chat", noCard: true,
     steps: [
-      { title: "Start a conversation", text: "Pick a colleague from the list." },
+      { title: "Start a conversation", text: "Pick a colleague from the list, or press Message on someone's card in People." },
       { title: "Share files", text: "Attach, paste or drag a file. Only the people in the conversation can open it." },
       { title: "Star what matters", text: "Star a message to find it again later." },
     ] },

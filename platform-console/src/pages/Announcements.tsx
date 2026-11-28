@@ -1,3 +1,7 @@
+/**
+ * Platform announcements: publish a message (up to 3000 characters) as a banner to every company or to selected active companies, with a severity
+ * and an expiry in days, optionally also emailed to owners and admins. A published announcement can be withdrawn, which removes the banner.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, fmtDate, type CompanyRow, type Page } from "../api/client";
 import { Alert, Badge, Button, Field, Input, Modal, PageHead, Pager, Select, Skeleton, Textarea } from "../components/ui";

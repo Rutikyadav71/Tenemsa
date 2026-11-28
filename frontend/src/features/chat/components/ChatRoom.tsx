@@ -1,3 +1,7 @@
+/**
+ * One-to-one conversation view: message history, sending (live over the websocket) with attachments up to 10 MB, replies, emoji reactions, starring,
+ * deleting and read ticks. Attachments are fetched with the login token, and deleted messages are soft-deleted on the server.
+ */
 import React, { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import axiosInstance from "../../../shared/api/axiosInstance";
 import { sendMessage, uploadAttachment, saveAttachment, fetchAttachmentBlob, errorText, MAX_ATTACHMENT_BYTES } from "../services/chatService";
@@ -10,7 +14,7 @@ const getColor = (n?: string | null) => AV[(n?.charCodeAt(0) || 0) % AV.length];
 /* Initials colour: the avatar hue mixed with the text colour, so it stays readable in light and dark. */
 const softInk = (c: string) => `color-mix(in srgb, ${c} 60%, var(--text-1))`;
 /* One-line, safe text for the reply header (the header uses : and ] as separators). */
-const cleanQuote = (t: string, n = 60) => t.replace(/[\]\[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const cleanQuote = (t: string, n = 60) => t.replace(/[[\]\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const getInitials = (n?: string | null) => n?.split(" ").map(x => x[0]).join("").toUpperCase().slice(0, 2) || "?";
 const fmtSz = (b?: number) => { const n = Number(b) || 0; return n < 1024 ? n + "B" : n < 1048576 ? (n / 1024).toFixed(1) + "KB" : (n / 1048576).toFixed(1) + "MB"; };
 const EMOJIS = ["😀", "😂", "😊", "😍", "🤔", "😎", "😭", "😡", "👍", "👎", "🙏", "🔥", "💯", "❤️", "✨", "🎉", "🎯", "⚡", "💡", "🚀", "😅", "🥳", "🤝", "👏", "💪", "😴", "😬", "🫡", "🙌", "🤑"];

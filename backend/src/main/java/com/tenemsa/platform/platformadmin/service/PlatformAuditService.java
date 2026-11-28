@@ -7,6 +7,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+/**
+ * Writes and reads the platform-level audit log of actions taken by system admins across companies.
+ * Only exists when platform.enabled is true. Page size is capped at 100.
+ */
 @Service
 @ConditionalOnProperty(name = "platform.enabled", havingValue = "true")
 public class PlatformAuditService {

@@ -27,10 +27,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
+/**
+ * Admin-panel account endpoints: register by admin, admin login, listing, freeze, unfreeze and delete.
+ * Admin accounts are the Owner, Admin and Super Admin roles. Only an Owner creates Admin or HR accounts; the company always comes from the JWT.
+ */
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
 
+    @Autowired com.tenemsa.platform.security.AccessTokenRevocations accessRevocations;
     @Autowired UserRepository userRepository;
     @Autowired com.tenemsa.platform.company.service.CompanyLimits companyLimits;
     @Autowired CompanyRepository companyRepository;
@@ -39,6 +44,9 @@ public class AdminController {
     @Autowired AuthContext authContext;
     @Autowired UserMapper userMapper;
     @Autowired AuditService auditService;
+    @Autowired com.tenemsa.platform.auth.service.AuthChallengeService challenges;
+    @Autowired com.tenemsa.platform.security.captcha.CaptchaService captcha;
+    @Autowired com.tenemsa.platform.security.ClientIp clientIp;
 
     // RBAC phase 3: ADMIN added as its own role — this list now covers
     // everyone who counts as "an admin panel account" for headcount/listing
@@ -103,12 +111,19 @@ public class AdminController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req, HttpServletRequest httpRequest) {
+        String ip = clientIp.of(httpRequest);
+        captcha.require(req.getCaptcha(), ip);
         try {
-            User admin = authService.adminLogin(req);
+            User admin = authService.adminLogin(req, ip);
+            if (challenges.isEnabled()) {
+                return ResponseEntity.ok(challenges.beginLogin(admin, req.isRememberMe(), deviceLabel(httpRequest), ip));
+            }
             AuthResponse resp = authService.issueAuthResponse(admin, req.isRememberMe(), deviceLabel(httpRequest));
             auditService.record(admin.getCompany().getId(), admin.getId(), admin.getName(),
                     AuditAction.LOGIN_SUCCESS, "USER", String.valueOf(admin.getId()), "Signed in to the admin panel");
             return ResponseEntity.ok(resp);
+        } catch (com.tenemsa.platform.auth.service.TooManyAttemptsException e) {
+            throw e;
         } catch (RuntimeException e) {
             String msg = e.getMessage();
             if (msg != null && msg.startsWith("ACCOUNT_FROZEN"))
@@ -139,6 +154,7 @@ public class AdminController {
             if (a.isPrimaryOwner()) return ResponseEntity.badRequest().body((Object) "Cannot freeze main admin");
             a.setFrozen(true);
             userRepository.save(a);
+            accessRevocations.revokeAllFor(a.getCompany().getId(), a.getEmail());
             auditService.recordCurrent(AuditAction.USER_FROZEN, "USER", String.valueOf(a.getId()), "Froze " + a.getName());
             return ResponseEntity.ok(Map.of("message", "Admin frozen"));
         }).orElse(ResponseEntity.notFound().build()));
@@ -162,6 +178,7 @@ public class AdminController {
             User a = userRepository.findByIdAndCompanyId(id, authContext.currentCompanyId()).orElse(null);
             if (a == null) return ResponseEntity.notFound().build();
             if (a.isPrimaryOwner()) return ResponseEntity.badRequest().body("Cannot delete main admin");
+            accessRevocations.revokeAllFor(a.getCompany().getId(), a.getEmail());
             userRepository.deleteById(id);
             auditService.recordCurrent(AuditAction.USER_DELETED, "USER", String.valueOf(id), "Deleted " + a.getName());
             return ResponseEntity.ok(Map.of("message", "Admin deleted"));

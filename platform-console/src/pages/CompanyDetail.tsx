@@ -1,3 +1,8 @@
+/**
+ * One company as seen by platform system administrators: status, owner, counts only (no names, salaries or messages), and actions to freeze,
+ * unfreeze, close, restore, change plan limits or resend the owner's verification email. Freeze and close need a reason of at least 5 characters;
+ * closing also needs the workspace name typed in and is reversible, as nothing is deleted.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ago, errText, fmtBytes, fmtDate, fmtNum } from "../api/client";

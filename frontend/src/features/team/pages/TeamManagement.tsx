@@ -1,3 +1,7 @@
+/**
+ * Project teams page. Admins (isAdmin) see every team and can create, edit and delete them; everyone else sees "My teams", read-only,
+ * loaded from the per-employee endpoint because they can't list employees (so members may show as numbers).
+ */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { LuCalendarDays, LuPencil, LuPlus, LuSearch, LuTrash2, LuUsers } from "react-icons/lu";
 import axiosInstance from "../../../shared/api/axiosInstance";

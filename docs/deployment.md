@@ -118,7 +118,7 @@ Not deployed with the site. Backend switch `PLATFORM_ENABLED` (default false); s
 
 ## Billing
 
-Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and (for renewals) `RAZORPAY_WEBHOOK_SECRET`; register `https://YOUR-BACKEND/api/billing/webhook/razorpay` in Razorpay. See [billing.md](billing.md).
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and (for renewals) `RAZORPAY_WEBHOOK_SECRET`; register `https://YOUR-BACKEND/api/billing/webhook/razorpay` in Razorpay. For Stripe instead of (or as well as) Razorpay also set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and register `https://YOUR-BACKEND/api/billing/webhook/stripe`; the active gateway is chosen on the console's Plans page. See [billing.md](billing.md).
 
 ## Connected apps
 
@@ -160,3 +160,16 @@ Before real people use it:
 8. **Demo data:** the seeder is off; no demo accounts exist.
 9. **Logs:** `SHOW_SQL` is off by default now; leave it off.
 10. **Smoke test as a new company:** register, add a person by invitation, apply and approve leave, create a project, ask the assistant, open Plan & billing. Then try the same as an employee on a phone.
+
+## Release 1.0 production settings
+| Setting | Value | Why |
+|---|---|---|
+| `API_DOCS` | `false` (default) | keeps the API reference private |
+| `DDL_AUTO` | `validate` | Flyway is the only thing that changes the schema |
+| `SHOW_SQL` | `false` | no SQL in logs |
+| `app.frontend-url` / `APP_FRONTEND_URL` | your public https address | used in emails, sitemap and robots.txt |
+| `jobs.alerts.cron` | default `0 30 7 * * *` | when job alert emails go out (server time) |
+
+**Sitemap and robots.txt:** Google only reads them at the site root. The bundled `frontend/nginx.conf` forwards `/sitemap.xml` and `/robots.txt` to `backend:8080`. With another proxy, forward those two paths to the backend yourself. Submit `https://your-site/sitemap.xml` in Google Search Console.
+
+See [release.md](release.md) for the full checklist, versioning and known gaps.

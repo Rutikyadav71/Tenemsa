@@ -1,3 +1,7 @@
+/**
+ * API client for the knowledge base (/api/kb): service status, listing, uploading or pasting documents, re-indexing, deleting, and asking questions.
+ * Upload, indexing and ask calls use a longer timeout because the AI service can be slow.
+ */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type { KbAnswer, KbAudience, KbDocument, KbServiceStatus } from "../../../shared/types/models";
 

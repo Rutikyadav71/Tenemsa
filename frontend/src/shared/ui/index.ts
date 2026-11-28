@@ -11,3 +11,4 @@ export type { ConfirmOptions } from "./feedback";
 export { useAsyncAction } from "./useAsync";
 export { Logo } from "./Logo";
 export { Avatar } from "./Avatar";
+export { CompanyLogo } from "./CompanyLogo";

@@ -27,6 +27,10 @@ import jakarta.validation.Valid;
 
 import java.util.List;
 
+/**
+ * Employee management for the caller's company.
+ * Owner, Admin and HR see the whole company; a manager with only team view sees just their own team's members, and that is enforced inside the handler, not only by the permission check.
+ */
 @Tag(name = "Employees", description = "Company-scoped employee management")
 @RestController
 @RequestMapping("/api/employees")

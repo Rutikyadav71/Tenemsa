@@ -23,6 +23,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Leave rules and workflow: apply, approve or reject, and notify the right people.
+ * Every lookup is scoped by company_id so one company can never read or act on another's requests. Also calls the local ML service for leave prediction.
+ */
 @Service
 public class LeaveService {
 
@@ -37,6 +41,12 @@ public class LeaveService {
 
     @Autowired
     private TeamRepository teamRepository;
+
+    @Autowired
+    private LeavePolicyService policy;
+
+    @Autowired
+    private LeaveAttendanceSync attendanceSync;
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy");
 
@@ -53,7 +63,7 @@ public class LeaveService {
     }
 
     private static String describe(Leave l) {
-        int days = (int) (l.getEndDate().toEpochDay() - l.getStartDate().toEpochDay()) + 1;
+        int days = l.getDays() != null ? (int) Math.round(l.getDays()) : (int) (l.getEndDate().toEpochDay() - l.getStartDate().toEpochDay()) + 1;
         return l.getStartDate().format(DAY) + (days > 1 ? " to " + l.getEndDate().format(DAY) : "")
                 + " (" + days + (days == 1 ? " day)" : " days)");
     }
@@ -75,6 +85,11 @@ public class LeaveService {
         return out;
     }
 
+    /** Approved leave shows as ON_LEAVE in attendance; anything else clears what an earlier approval wrote. */
+    private void syncAttendance(Leave l) {
+        if (l.getStatus() == LeaveStatus.APPROVED) attendanceSync.apply(l); else attendanceSync.remove(l);
+    }
+
     private Leave requireLeave(Long companyId, Long id) {
         return leaveRepository.findByIdAndCompanyId(id.intValue(), companyId)
                 .orElseThrow(() -> new RuntimeException("Leave not found with ID: " + id));
@@ -87,6 +102,17 @@ public class LeaveService {
             throw new RuntimeException(
                     "Employee with empId " + leave.getEmpId() + " does not exist."
             );
+        }
+
+        // Requests that name a leave type are checked against the balance, the holiday calendar and overlaps.
+        // Requests without one (older clients) keep the previous behaviour.
+        if (leave.getLeaveTypeId() != null) {
+            if (leave.getStartDate() == null || leave.getEndDate() == null) throw new IllegalArgumentException("Choose the first and last day.");
+            LeavePolicyService.Preview p = policy.preview(companyId, leave.getEmpId(), leave.getLeaveTypeId(), leave.getStartDate(), leave.getEndDate(), null);
+            if (!p.fits()) throw new IllegalArgumentException(p.problem());
+            leave.setDays(p.days());
+        } else {
+            leave.setDays(null);
         }
 
         leave.setId(0);                 // create only
@@ -113,6 +139,7 @@ public class LeaveService {
 
         leave.setStatus(status);
         Leave updatedLeave = leaveRepository.save(leave);
+        syncAttendance(updatedLeave);
 
         notificationService.send(companyId, updatedLeave.getEmpId(), "LEAVE_DECIDED",
                 "Your leave " + describe(updatedLeave) + " is now " + status.name().toLowerCase() + ".", Long.valueOf(updatedLeave.getId()));
@@ -142,6 +169,7 @@ public class LeaveService {
         leave.setDecidedAt(LocalDateTime.now());
         leave.setDecisionNote(cleanNote);
         Leave saved = leaveRepository.save(leave);
+        syncAttendance(saved);
 
         String by = deciderEmpId == null ? "your approver" : nameOf(companyId, deciderEmpId);
         notificationService.send(companyId, saved.getEmpId(), "LEAVE_DECIDED",
@@ -154,6 +182,7 @@ public class LeaveService {
         Leave leave = leaveRepository.findByIdAndCompanyId(id.intValue(), companyId).orElse(null);
 
         if (leave != null) {
+            attendanceSync.remove(leave);
             leaveRepository.delete(leave);
             notificationService.send(companyId, leave.getEmpId(), "LEAVE_DELETED",
                     "Your leave request for " + describe(leave) + " was removed.", null);

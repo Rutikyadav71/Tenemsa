@@ -1,3 +1,6 @@
+/**
+ * Insights page. Everyone sees their own numbers; users with report:view:company see company-wide figures, and report:view:team shows the teams they lead.
+ */
 import { useEffect, useState } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { can } from "../../../shared/lib/roles";

@@ -1,3 +1,7 @@
+/**
+ * Platform list of every company, searchable and filterable by status, paged 20 at a time, with a CSV export of the current search.
+ * Each row opens the company's detail page.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ago, errText, fmtDay, fmtNum, type CompanyRow, type Page } from "../api/client";

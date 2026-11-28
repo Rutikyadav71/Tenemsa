@@ -1,49 +1,30 @@
-# Tenemsa — Frontend
+# Tenemsa: website and workspace app
 
-React 19 + TypeScript + Vite single-page app for Tenemsa.
+React 19 + TypeScript + Vite single-page app. It contains the public website (home, jobs, companies, careers pages, sign-in) and the signed-in workspace for every role. Project overview: [`../README.md`](../README.md). Design rules: [`../docs/frontend.md`](../docs/frontend.md).
 
-See the repo root [`README.md`](../README.md) for the full project overview, and [`../docs/`](../docs/) for architecture and API reference.
-
-## Stack
-
-React 19 · TypeScript · Vite · React Router · Recharts · STOMP/SockJS (real-time chat) · Bootstrap 5
-
-TypeScript conversion is complete (see [`../docs/roadmap.md`](../docs/roadmap.md)). The visual rebuild onto Tailwind/shadcn + dark mode is a later, separate roadmap phase — this is still Bootstrap-styled today.
-
-## Local setup
-
+## Setup
 ```bash
-cp .env.example .env   # defaults to http://localhost:8080
+cp .env.example .env     # VITE_API_URL, defaults to http://localhost:8080
 npm install
-npm run dev
+npm run dev              # development server
+npm run lint             # ESLint
+npm run build            # type-check + production build into dist/
 ```
-
-```bash
-npm run build       # type-checks (tsc --noEmit) then builds
-npm run typecheck   # type-check only, no build
-```
+Docker/nginx: `Dockerfile` and `nginx.conf` (the config also forwards `/sitemap.xml` and `/robots.txt` to the backend).
 
 ## Structure
-
 ```
 src/
-├── pages/            route-level views (admin + shared)
-├── components/       admin-side components
-├── userComponents/   employee-side components
-├── services/         API client, WebSocket client, single source of truth for backend URL
-└── types/models.ts   domain types mirroring the backend entities
+├── main.tsx            entry: error boundary, theme, toasts
+├── app/App.tsx         every route and layout, pages loaded lazily
+├── layouts/            workspace shell: sidebar, top bar, command palette
+├── shared/
+│   ├── ui/             design-system parts: Button, Field, Modal, Badge, Alert, toasts ...
+│   ├── api/            axios instance (adds the token, refreshes it once per tab)
+│   ├── lib/            auth storage, error text helper, small utilities
+│   └── types/          types shared by several features
+├── features/<name>/    one folder per feature: pages/, components/, services/ (API calls)
+│   └── marketing/      the public website and Jobs board
+└── styles/             global CSS and theme variables
 ```
-
-`services/apiConfig.ts` is the only place the backend URL is defined — everything else imports from there. If you're adding a new API call, use `axiosInstance` from `services/axiosInstance.ts` rather than raw `axios`, so auth headers and base URL stay consistent.
-
-## Screenshots
-
-| Admin Panel | User Panel |
-|---|---|
-| ![Admin Dashboard](public/AdminDashboard.png) | ![User Dashboard](public/UserDashboard.png) |
-
-| Flow Chart | System Design |
-|---|---|
-| ![FlowChart](public/FlowChart.png) | ![SystemDesign](public/SystemDesign.png) |
-
-*(Screenshots predate the current backend changes and the Phase 9 visual rebuild — UI structure is accurate, some data/role labels may be stale.)*
+Rules: API calls only in `services/` through `axiosInstance`; user-facing errors through `errorMessage(error, "fallback")`; use the shared UI kit instead of raw HTML controls; no internal or placeholder wording in any screen.

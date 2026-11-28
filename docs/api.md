@@ -301,3 +301,28 @@ See [connections.md](connections.md#api).
 ## Ask my apps (Phase 10c)
 
 `POST /api/ai/apps/ask`. See [connections.md](connections.md#ask-my-apps-phase-10c).
+
+## Later features (summary)
+Full request and response details live in each feature's document. All company endpoints need a signed-in user and the company comes from the token; public endpoints are marked.
+
+| Area | Base path | Document |
+|---|---|---|
+| Leave types, holidays, balances | `/api/leave-policy` | [leave-policy.md](leave-policy.md) |
+| Departments, org chart, onboarding | `/api/org` | [org-onboarding.md](org-onboarding.md) |
+| Timesheets and workload | `/api/time` | [time-tracking.md](time-tracking.md) |
+| Performance | `/api/performance` | [performance.md](performance.md) |
+| Helpdesk and assets | `/api/helpdesk` | [helpdesk-assets.md](helpdesk-assets.md) |
+| Reports and export | `/api/reports` | [reports-export.md](reports-export.md) |
+| Recruitment | `/api/recruitment` | [recruitment.md](recruitment.md) |
+| Interviews | `/api/interviews` | [interviews.md](interviews.md) |
+| Payroll | `/api/payroll` | [payroll.md](payroll.md) |
+| AI agent | `/api/agent` | [agent.md](agent.md) |
+| Employee exits | `/api/org/exits` | [workflow-links.md](workflow-links.md) |
+| Hired candidate -> invitation | `/api/recruitment/candidates/{id}/invite` | [workflow-links.md](workflow-links.md) |
+| Project members | `/api/projects/{id}/members`, `/access` | [project-roles.md](project-roles.md) |
+| Careers page (**public**) | `/api/public/careers/**` | [recruitment.md](recruitment.md) |
+| Jobs board, companies, alerts (**public**) | `/api/public/jobs/**`, `/api/public/companies` | [jobs-board.md](jobs-board.md) |
+| Sitemap and robots (**public**) | `/sitemap.xml`, `/robots.txt` | [jobs-board.md](jobs-board.md) |
+| Health (**public**) | `/api/health` | [deployment.md](deployment.md) |
+
+The interactive Swagger reference is off in production (`API_DOCS=false`). Turn it on only on a private machine.

@@ -1,3 +1,7 @@
+/**
+ * Small shared UI kit for the platform console: button, form fields, badge, alert, skeleton, modal (closes on Escape or backdrop click),
+ * pager, page header and stat tile. Company status ACTIVE/FROZEN/DELETED is shown as Active/Frozen/Closed.
+ */
 import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes } from "react";
 
 export function Button({ variant = "secondary", size, loading, children, ...r }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "lg"; loading?: boolean }) {

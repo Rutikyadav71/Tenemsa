@@ -1,3 +1,7 @@
+/**
+ * Read-only company audit log: who did what, when and from which IP, filterable by action and paged 25 at a time.
+ * Entries can't be edited or deleted; failed, deleted, revoked and frozen actions are highlighted as dangerous.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { fetchAuditActions, fetchAuditLog } from "../services/auditService";
 import type { AuditPage } from "../../../shared/types/models";

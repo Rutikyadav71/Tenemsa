@@ -7,6 +7,10 @@ import java.time.LocalDate;
 // Plain hand-written entity (no Lombok): Hibernate and Jackson both need a real
 // no-argument constructor, and Lombok's @NoArgsConstructor was not being generated
 // on newer JDKs, which made GET /api/leaves fail with "No default constructor".
+/**
+ * A leave request for an employee, scoped by company_id, with dates, reason and status.
+ * It is a plain hand-written entity with a no-argument constructor on purpose; Hibernate and Jackson need it and Lombok did not generate it on newer JDKs.
+ */
 @Entity
 @Table(name = "leaves", indexes = @Index(name = "idx_leaves_company", columnList = "company_id"))
 public class Leave {
@@ -41,6 +45,19 @@ public class Leave {
 
     @Column(name = "decision_note", length = 300)
     private String decisionNote;
+
+    /** The kind of leave (see LeaveType). Empty on requests made before leave types existed. */
+    @Column(name = "leave_type_id")
+    private Long leaveTypeId;
+
+    /** Working days charged to the balance, set when the request is made (weekends and holidays excluded). */
+    @Column(name = "days")
+    private Double days;
+
+    public Long getLeaveTypeId() { return leaveTypeId; }
+    public void setLeaveTypeId(Long v) { leaveTypeId = v; }
+    public Double getDays() { return days; }
+    public void setDays(Double v) { days = v; }
 
     public Leave() {
     }

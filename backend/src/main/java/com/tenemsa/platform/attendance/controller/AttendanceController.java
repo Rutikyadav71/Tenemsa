@@ -17,6 +17,10 @@ import jakarta.validation.Valid;
 import java.time.*;
 import java.util.*;
 
+/**
+ * Check-in, check-out and attendance lookups. Every repository call is scoped by the caller's company from the JWT.
+ * Marking needs attendance:manage:any or attendance:mark:self for the employee themselves; viewing is any, team-scoped for managers, or self.
+ */
 @RestController
 @RequestMapping("/api/attendance")
 public class AttendanceController {

@@ -2,6 +2,10 @@ package com.tenemsa.platform.chat.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * A one-to-one chat message, scoped by company_id. Sender and receiver are stored as an id plus a role tag (ADMIN or USER).
+ * Attachment details are copied from the stored attachment by the server and never trusted from the client.
+ */
 @Entity
 @Table(name = "chat_messages", indexes = @Index(name = "idx_chat_company", columnList = "company_id"))
 public class ChatMessage {

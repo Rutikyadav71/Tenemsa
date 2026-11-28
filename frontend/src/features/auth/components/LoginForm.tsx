@@ -1,3 +1,4 @@
+/** Sign-in form shared by the employee and admin login pages (POST /api/auth/login or /api/admin/login). Handles the captcha, an optional workspace from the URL, the two-factor code step, Google sign-in errors and the expired-session notice, then routes to the home page for the user's role. */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axiosInstance from "../../../shared/api/axiosInstance";
@@ -8,11 +9,13 @@ import { errorMessage } from "../../../shared/lib/errors";
 import * as v from "../../../shared/lib/validators";
 import type { AuthResponse } from "../../../shared/types/models";
 import { lookupWorkspace, rememberWorkspace } from "../../company/services/companyService";
-import { Alert, Button, Field, Input } from "../../../shared/ui";
+import { Alert, Button, CompanyLogo, Field, Input } from "../../../shared/ui";
 import AuthLayout from "./AuthLayout";
 import { ADMIN_POINTS, EMPLOYEE_POINTS } from "./brandPoints";
 import PasswordField from "./PasswordField";
 import { takeSessionExpired } from "./sessionNotice";
+import Captcha, { type CaptchaProof } from "./Captcha";
+import CodeStep, { type Started } from "./CodeStep";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,15 +32,19 @@ export default function LoginForm({ kind }: { kind: "employee" | "admin" }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const workspace = params.get("workspace") || "";
-  const [workspaceName, setWorkspaceName] = useState("");
+  const [ws, setWs] = useState<{ name: string; logoUrl?: string | null; brandColor?: string | null } | null>(null);
   const [form, setForm] = useState({ email: "", password: "" });
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [proof, setProof] = useState<CaptchaProof | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [captchaError, setCaptchaError] = useState("");
+  const [started, setStarted] = useState<Started | null>(null);
 
   useEffect(() => {
-    if (workspace) lookupWorkspace(workspace).then(w => setWorkspaceName(w?.name || "")).catch(() => { /* name is only decoration */ });
+    if (workspace) lookupWorkspace(workspace).then(w => setWs(w)).catch(() => { /* name is only decoration */ });
   }, [workspace]);
 
   // Google sign-in failures redirect back with ?error=...; an expired session sets a one-time flag.
@@ -47,25 +54,37 @@ export default function LoginForm({ kind }: { kind: "employee" | "admin" }) {
     else if (takeSessionExpired()) setNotice({ tone: "info", text: "Your session has expired. Please sign in again." });
   }, [params]);
 
+  /** Stores the session and goes to the right home, once the password (and the emailed code, when on) are accepted. */
+  const finish = (data: AuthResponse) => {
+    storeAuthResponse(data);
+    if (admin) {
+      // Older screens still read these two keys.
+      localStorage.setItem("adminEmail", data.email || "");
+      localStorage.setItem("adminName", data.name || "");
+    }
+    if (data.companySlug) rememberWorkspace(data.companySlug);
+    navigate(homeFor(data.role));
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setNotice(null);
     const next = { email: v.email(form.email), password: form.password ? "" : "Password is required." };
     setErrors(next);
     if (v.hasErrors(next)) return;
+    if (!proof) { setCaptchaError("Complete the human check first."); return; }
+    setCaptchaError("");
     setLoading(true);
     try {
-      const res = await axiosInstance.post<AuthResponse>(admin ? "/api/admin/login" : "/api/auth/login",
-        { ...form, email: form.email.trim(), rememberMe, workspace: workspace || undefined });
-      storeAuthResponse(res.data);
-      if (admin) {
-        // Older screens still read these two keys.
-        localStorage.setItem("adminEmail", res.data.email || "");
-        localStorage.setItem("adminName", res.data.name || "");
-      }
-      if (res.data.companySlug) rememberWorkspace(res.data.companySlug);
-      navigate(homeFor(res.data.role));
+      const res = await axiosInstance.post<AuthResponse | Started>(admin ? "/api/admin/login" : "/api/auth/login",
+        { ...form, email: form.email.trim(), rememberMe, workspace: workspace || undefined, captcha: proof });
+      if ((res.data as Started).twoFactorRequired) { setStarted(res.data as Started); return; }
+      finish(res.data as AuthResponse);
     } catch (err: unknown) {
+      setCaptchaKey(k => k + 1); // every puzzle is single use
+      const status = (err as { response?: { status?: number; data?: { humanCheck?: boolean } } }).response;
+      if (status?.data?.humanCheck) { setCaptchaError(errorMessage(err, "The human check didn't match. Try the new picture.")); return; }
+      if (status?.status === 429) { setNotice({ tone: "error", text: errorMessage(err, "Too many attempts. Please wait a few minutes and try again.") }); return; }
       const raw = (err as { response?: { data?: unknown } }).response?.data;
       const text = typeof raw === "string" ? raw : (raw as { message?: string } | undefined)?.message ?? "";
       if (text.includes("WORKSPACE_SUSPENDED")) setNotice({ tone: "error", text: text.replace(/^.*WORKSPACE_SUSPENDED:\s*/s, "") || "This workspace has been suspended. Contact Tenemsa support." });
@@ -75,12 +94,25 @@ export default function LoginForm({ kind }: { kind: "employee" | "admin" }) {
     } finally { setLoading(false); }
   };
 
+  if (started) {
+    return (
+      <AuthLayout title="Check your email" subtitle="One more step to make sure it's really you."
+        heading={admin ? "Your workspace, under your control." : undefined} lead={admin ? "Manage people, access and company settings from one secure place." : undefined}
+        points={admin ? ADMIN_POINTS : EMPLOYEE_POINTS}>
+        <CodeStep started={started} submitLabel="Verify and sign in" busyLabel="Signing in…"
+          onVerify={async code => { const r = await axiosInstance.post<AuthResponse>("/api/auth/2fa/verify", { challengeId: started.challengeId, code }); finish(r.data); }}
+          onResend={async () => { const r = await axiosInstance.post<Started>("/api/auth/2fa/resend", { challengeId: started.challengeId }); setStarted(r.data); return r.data; }}
+          onBack={() => { setStarted(null); setForm(f => ({ ...f, password: "" })); setCaptchaKey(k => k + 1); }} />
+      </AuthLayout>
+    );
+  }
+
   const wsQuery = workspace ? `?workspace=${encodeURIComponent(workspace)}` : "";
 
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle={workspaceName ? <>Sign in to <b>{workspaceName}</b></> : admin ? "Sign in to manage your workspace." : "Sign in to your Tenemsa account."}
+      subtitle={ws ? <span className="au-ws-line"><CompanyLogo name={ws.name} logoUrl={ws.logoUrl} color={ws.brandColor} size={26} /> <span>Sign in to <b>{ws.name}</b></span></span> : admin ? "Sign in to manage your workspace." : "Sign in to your Tenemsa account."}
       heading={admin ? "Your workspace, under your control." : undefined}
       lead={admin ? "Manage people, access and company settings from one secure place." : undefined}
       points={admin ? ADMIN_POINTS : EMPLOYEE_POINTS}>
@@ -98,6 +130,7 @@ export default function LoginForm({ kind }: { kind: "employee" | "admin" }) {
           <Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} autoComplete="email" placeholder="you@company.com" autoFocus />
         </Field>
         <PasswordField value={form.password} onChange={p => setForm({ ...form, password: p })} error={errors.password} autoComplete="current-password" placeholder="Enter your password" />
+        <Captcha onChange={p => { setProof(p); if (p) setCaptchaError(""); }} resetKey={captchaKey} error={captchaError} />
         <div className="au-row">
           <label className="au-check"><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} /> Keep me signed in</label>
           <Link className="au-link" to="/forgot-password">Forgot password?</Link>

@@ -9,6 +9,13 @@ import EmailToggle from "./EmailToggle";
 
 /** Where a notification leads, depending on its kind and what this person is allowed to open. */
 function destination(n: Notification, base: string, admin: boolean, empId: string | null): string | null {
+  if (n.type === "FEEDBACK") return `${base}/feedback`;
+  if (n.type === "PAYSLIP") return `${base}/payslips`;
+  if (n.type === "TICKET" || n.type === "ASSET") return `${base}/helpdesk`;
+  if (n.type === "INTERVIEW") return `${base}/interviews`;
+  if (n.type === "TASK_DUE") return `${base}/time`;
+  if (n.type === "REVIEW" || n.type === "PEER_FEEDBACK") return `${base}/performance`;
+  if (n.type === "CHECKLIST") return `${base}/organisation`;
   if (n.type === "LEAVE_REQUESTED") return can("leave:view:any") && admin ? `${base}/leaves` : can("leave:approve:team") ? `${base}/team-leaves` : `${base}/dashboard`;
   if (n.type === "LEAVE_DECIDED") return admin ? `${base}/apply-leave` : n.leaveId && empId ? `${base}/leaves/employee/${empId}?leaveId=${n.leaveId}` : `${base}/apply-leave`;
   if (n.type === "DOCUMENT_SHARED") return `${base}/documents`;

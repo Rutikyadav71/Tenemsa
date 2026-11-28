@@ -8,6 +8,9 @@ public class ResendVerificationRequest {
     private String email;
     @Size(max = 100, message = "Workspace is too long.")
     private String workspace;
+    private com.tenemsa.platform.security.captcha.CaptchaProof captcha;
+    public com.tenemsa.platform.security.captcha.CaptchaProof getCaptcha() { return captcha; }
+    public void setCaptcha(com.tenemsa.platform.security.captcha.CaptchaProof captcha) { this.captcha = captcha; }
     public String getWorkspace() { return workspace; }
     public void setWorkspace(String workspace) { this.workspace = workspace; }
     public String getEmail() { return email; }

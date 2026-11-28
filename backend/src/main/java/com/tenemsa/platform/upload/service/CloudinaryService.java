@@ -7,6 +7,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.*;
 
+/**
+ * Uploads images and chat files to Cloudinary.
+ * Profile images must be JPG, PNG or WEBP and at most 2 MB (cropped to 400x400 around the face); chat files are limited to 10 MB. Violations throw IllegalArgumentException.
+ */
 @Service
 public class CloudinaryService {
     @Autowired private Cloudinary cloudinary;

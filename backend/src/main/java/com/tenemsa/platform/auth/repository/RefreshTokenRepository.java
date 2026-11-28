@@ -10,6 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Lookups for refresh tokens, which are stored by hash only.
+ * findByTokenHash fetches the user and company together because refresh immediately needs the company to rebuild the access token claims.
+ */
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     // JOIN FETCH both levels (RefreshToken -> User -> Company): AuthService.refresh()

@@ -54,6 +54,7 @@ public class InvitationService {
     @Autowired private EmailService emailService;
     @Autowired private com.tenemsa.platform.company.service.CompanyLimits limits;
     @Autowired private AuditService auditService;
+    @Autowired private com.tenemsa.platform.org.service.OrgService org;
 
     /** The saved invitation, plus whether the email with the link could be delivered. */
     public record InviteResult(Invitation invitation, boolean emailSent) {}
@@ -164,6 +165,8 @@ public class InvitationService {
         auditService.record(companyId, u.getId(), u.getName(), AuditAction.INVITE_ACCEPTED,
                 "USER", String.valueOf(u.getId()), u.getName() + " joined as " + role);
         emailService.sendInviteAcceptedEmail(u.getEmail(), u.getName(), company.getName(), company.getSlug());
+        // A new joiner gets the company's onboarding checklist straight away; 
+        org.start(companyId, u.getId(), "ONBOARDING", java.time.LocalDate.now(), "System"); // a brand-new person has no open checklist, so this cannot be refused
         return u;
     }
 

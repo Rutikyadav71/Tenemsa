@@ -1,3 +1,7 @@
+/**
+ * One-time registration of a platform system administrator. Only two accounts can ever exist and it needs the setup key from the server's
+ * .env; once both exist, or no key is configured, registration is shown as closed. It ends by showing the authenticator secret to add.
+ */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, errText } from "../api/client";

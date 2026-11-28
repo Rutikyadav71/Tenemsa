@@ -1,3 +1,7 @@
+/**
+ * API client for invitations (/api/invitations): send, list, revoke, and the public preview and accept calls used by the invite link.
+ * Preview returns null when the link is invalid or expired.
+ */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type { AuthResponse, InvitationItem, InvitationPreview, Role } from "../../../shared/types/models";
 

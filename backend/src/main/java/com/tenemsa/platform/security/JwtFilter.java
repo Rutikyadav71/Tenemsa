@@ -18,10 +18,16 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Reads the Bearer token on each request and builds the authenticated user from its email, role and company id claims.
+ * Role is expanded into permissions from RolePermissionRegistry here, and suspended companies and revoked tokens are treated as signed out.
+ */
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AccessTokenRevocations revocations;
     private final com.tenemsa.platform.company.service.CompanyAccessGuard companyGuard;
 
     public JwtFilter(JwtUtil jwtUtil, com.tenemsa.platform.company.service.CompanyAccessGuard companyGuard) {
@@ -43,7 +49,8 @@ public class JwtFilter extends OncePerRequestFilter {
             try {
                 // A frozen or closed company is treated as signed out: the request answers 401 and the
                 // refresh that follows is refused by AuthService.
-                if (jwtUtil.isTokenValid(token) && !companyGuard.isSuspended(jwtUtil.extractCompanyId(token))) {
+                if (jwtUtil.isTokenValid(token) && !companyGuard.isSuspended(jwtUtil.extractCompanyId(token))
+                        && !(revocations != null && revocations.isRevoked(jwtUtil.extractCompanyId(token), jwtUtil.extractEmail(token), jwtUtil.extractIssuedAt(token)))) {
                     String email = jwtUtil.extractEmail(token);
                     String roleClaim = jwtUtil.extractRole(token);
                     Long companyId = jwtUtil.extractCompanyId(token);

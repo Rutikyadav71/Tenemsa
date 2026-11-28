@@ -1,3 +1,4 @@
+/** App-wide toast notifications and promise-based confirm dialogs. FeedbackProvider is mounted once in main.tsx; pages use the useToast() and useConfirm() hooks instead of alert()/confirm(). */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LuCircleAlert, LuCircleCheck, LuInfo, LuX } from "react-icons/lu";

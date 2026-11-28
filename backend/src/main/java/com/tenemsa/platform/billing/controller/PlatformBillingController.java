@@ -38,7 +38,20 @@ public class PlatformBillingController {
 
     @PostMapping("/plans/{code}/razorpay")
     public Map<String, Object> razorpay(@PathVariable String code, HttpServletRequest req) {
-        return service.syncRazorpay(code, me().id(), me().email(), req.getRemoteAddr());
+        return service.syncGateway(code, "RAZORPAY", me().id(), me().email(), req.getRemoteAddr());
+    }
+
+    /** Creates the plan at the active gateway (or at {@code ?gateway=STRIPE}). */
+    @PostMapping("/plans/{code}/sync")
+    public Map<String, Object> sync(@PathVariable String code, @RequestParam(required = false) String gateway, HttpServletRequest req) {
+        return service.syncGateway(code, gateway, me().id(), me().email(), req.getRemoteAddr());
+    }
+
+    public record GatewayChoice(String gateway) {}
+
+    @PutMapping("/gateway")
+    public Map<String, Object> gateway(@RequestBody GatewayChoice c, HttpServletRequest req) {
+        return service.setGateway(c.gateway(), me().id(), me().email(), req.getRemoteAddr());
     }
 
     @ExceptionHandler(PlatformException.class)

@@ -1,3 +1,7 @@
+/**
+ * Platform revenue report for system administrators: monthly recurring revenue, this month's collections (plans and token top-ups),
+ * subscribers per plan and recent subscriptions and payments. Companies on a free trial are not counted in MRR; amounts are stored in paise and shown in rupees.
+ */
 import { useEffect, useState } from "react";
 import { api, errText, fmtDate, fmtNum } from "../api/client";
 import { Alert, Badge, PageHead, Skeleton } from "../components/ui";
@@ -16,7 +20,7 @@ export default function RevenuePage() {
   useEffect(() => { api<Revenue>("/api/platform/billing/revenue").then(setR).catch(e => setErr(errText(e))); }, []);
   return (
     <>
-      <PageHead title="Revenue" sub="What companies pay for plans and token top-ups. Figures come from Razorpay's own reports to Tenemsa." />
+      <PageHead title="Revenue" sub="What companies pay for plans and token top-ups. Figures come from the payment gateway's own reports to Tenemsa." />
       {err && <Alert>{err}</Alert>}
       {!r && !err && <Skeleton h={220} />}
       {r && (

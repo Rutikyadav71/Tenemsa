@@ -1,24 +1,77 @@
 # Architecture
 
-## Overview
+Tenemsa is a layered monolith, built feature by feature so it can be split into services later without a rewrite. This page starts with pictures; the sections below explain the rules behind them. The source of every picture is a text file in [`diagrams/`](diagrams/) (Mermaid), so they can be edited and re-rendered (see the end of this page).
 
-Tenemsa is a layered monolith today, deliberately structured so it can be pulled apart into services later without a rewrite. Three deployable components talk to each other over HTTP/WebSocket:
+## 1. The big picture
 
+Who uses Tenemsa and what it talks to.
+
+![System context](diagrams/01-system-context.png)
+
+## 2. The parts that run
+
+Three things are deployed: the website (static files behind nginx), the API, and a database. The platform console is a second small website for the two platform administrators. The ML service is parked.
+
+![Containers](diagrams/02-containers.png)
+
+## 3. What happens on every request
+
+Every call passes the same gates in the same order, so a new feature gets security for free as long as it uses `AuthContext` and filters by `company_id`.
+
+![Request flow](diagrams/03-request-flow.png)
+
+## 4. Companies stay apart (multi-tenancy) and roles
+
+The company comes from the signed token, never from the request. Another company's record looks like it does not exist.
+
+![Multi-tenancy and roles](diagrams/04-multitenancy-rbac.png)
+
+## 5. Signing in
+
+![Sign-in flow](diagrams/05-auth-flow.png)
+
+## 6. Tenemsa AI
+
+All AI goes through one gateway: limits first, versioned prompts, output checks, usage log, and never inside a database transaction.
+
+![AI gateway](diagrams/06-ai-gateway.png)
+
+## 7. The approve-first agent
+
+The agent only proposes. People approve, and the approved actions run as that person.
+
+![Agent flow](diagrams/07-agent-approve-first.png)
+
+## 8. Hiring, careers pages and the Jobs board
+
+![Jobs and careers](diagrams/08-jobs-and-careers.png)
+
+## 9. Payments
+
+![Billing](diagrams/09-billing.png)
+
+## 10. Data model (main tables)
+
+Every company-owned table carries `company_id`. Full column lists are in [database.md](database.md).
+
+![Data model](diagrams/10-data-model.png)
+
+## 11. Everything the product does
+
+![Feature map](diagrams/11-feature-map.png)
+
+## 12. From a code change to production
+
+![Deployment](diagrams/12-deployment.png)
+
+## Re-rendering the diagrams
+
+```bash
+npm i -g @mermaid-js/mermaid-cli
+cd docs/diagrams
+for f in *.mmd; do mmdc -i $f -o ${f%.mmd}.png -c mermaid-config.json -s 2 -b white; mmdc -i $f -o ${f%.mmd}.svg -c mermaid-config.json -b white; done
 ```
-┌─────────────────┐        HTTPS/REST         ┌──────────────────────┐
-│  React Frontend  │ ───────────────────────▶ │   Spring Boot API     │
-│  (TypeScript)    │ ◀─────────────────────── │   (backend/)          │
-└─────────────────┘        WebSocket (STOMP)   └──────────┬───────────┘
-                                                            │
-                                                    ┌───────┴────────┐
-                                                    │                │
-                                             ┌──────▼──────┐  ┌──────▼───────┐
-                                             │ PostgreSQL   │  │ Flask ML svc │
-                                             │              │  │ (ml-service) │
-                                             └──────────────┘  └──────────────┘
-```
-
-The frontend never talks to Postgres or the ML service directly — everything goes through the Spring Boot API, which is the single source of truth for authorization and tenant boundaries.
+Edit the `.mmd` file when a feature changes, re-render, commit both. SVG files are sharp at any zoom; PNGs are used in this page for easy viewing.
 
 ## Backend structure: package by feature
 
@@ -33,6 +86,13 @@ com.tenemsa.platform
 ├── invitation/    invite-by-email flow
 ├── audit/         audit trail
 ├── attendance/  leave/  team/  notification/  chat/
+├── org/ timetrack/ performance/ helpdesk/ reports/ payroll/   people, time, support and money features
+├── recruitment/   openings, candidates, CVs; recruitment/careers = public careers page and Jobs board, alerts, sitemap
+├── interviews/    scheduling, meeting links, scorecards
+├── agent/         approve-first AI agent
+├── billing/       plans and payments; billing/gateway = Razorpay and Stripe adapters
+├── ai/            gateway, prompt catalog, providers, usage; connections/ = connected apps
+├── platform/      platform-console API; seed/ = demo data (off by default)
 ├── project/       projects        (project/issue = issues and comments, project/sprint = sprints)
 ├── upload/        file uploads (Cloudinary)
 ├── mail/          EmailService

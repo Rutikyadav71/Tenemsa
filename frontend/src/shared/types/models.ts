@@ -84,6 +84,9 @@ export interface Leave {
   // docs/database.md. Kept optional here rather than removed, since the ML
   // response shape may reference it.
   leaveType?: string;
+  leaveTypeId?: number | null;
+  /** Working days charged to the balance (weekends and holidays excluded). */
+  days?: number | null;
   startDate: string;
   endDate: string;
   reason: string;
@@ -192,6 +195,8 @@ export interface CompanyInfo {
 export interface WorkspaceLookup {
   name: string;
   slug: string;
+  logoUrl?: string | null;
+  brandColor?: string | null;
 }
 
 export interface CompanyRegisterInput {

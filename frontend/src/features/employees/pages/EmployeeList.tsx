@@ -1,6 +1,10 @@
+/**
+ * Employee directory table with search, filters, sorting and paging. Everyone with access can browse; edit, bulk remove, salary and sort-by-salary
+ * need the user:update permission, and "Add employee" needs user:create. The primary owner can't be selected or removed.
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { LuPencil, LuFilterX, LuPlus, LuSearch, LuTrash2, LuUserRoundX } from "react-icons/lu";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { LuMessageSquare, LuPencil, LuFilterX, LuPlus, LuSearch, LuTrash2, LuUserRoundX } from "react-icons/lu";
 import { getEmployees, deleteEmployee, searchEmployees, deleteMultipleEmployees } from "../services/EmployeeService";
 import type { User } from "../../../shared/types/models";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination, Select, SkeletonList, useConfirm, useToast } from "../../../shared/ui";
@@ -137,12 +141,13 @@ export default function EmployeeList() {
                         {canEdit && <td>{e.empId != null && !e.primaryOwner && <input type="checkbox" aria-label={`Select ${e.name}`} checked={on}
                           onChange={() => setSelected(s => on ? s.filter(i => i !== e.empId) : [...s, e.empId as number])} />}</td>}
                         <td><div style={{ display: "flex", alignItems: "center", gap: 10 }}><Avatar name={e.name} src={e.profileImageUrl} />
-                          <div><div className="strong">{e.name}</div>{e.empId != null && <div style={{ fontSize: 12, color: "var(--text-3)" }}>ID {e.empId}</div>}</div></div></td>
+                          <div><Link className="strong ems-namelink" to={`${base}/people/${e.id}`} title={`Open ${e.name}'s profile`}>{e.name}</Link>{e.empId != null && <div style={{ fontSize: 12, color: "var(--text-3)" }}>ID {e.empId}</div>}</div></div></td>
                         <td data-label="Role"><Badge tone={e.frozen ? "danger" : "neutral"}>{e.frozen ? "Frozen" : ROLE_LABEL[e.role] ?? e.role}</Badge></td>
                         <td data-label="Department">{e.department || "–"}</td>
                         <td data-label="Email" style={{ wordBreak: "break-all" }}>{e.email}</td>
                         {canEdit && <td className="num" data-label="Salary">{e.salary != null ? `₹${Number(e.salary).toLocaleString("en-IN")}` : "–"}</td>}
                         {canEdit && <td><div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
+                          {can("chat:use") && e.id !== Number(localStorage.getItem("id")) && <Link className="tn-btn tn-btn-ghost tn-btn-sm tn-btn-icon" to={`${base}/chat?with=${e.id}`} aria-label={`Message ${e.name}`} title="Message"><LuMessageSquare size={15} aria-hidden="true" /></Link>}
                           {e.empId != null && <Button variant="ghost" size="sm" aria-label={`Edit ${e.name}`} icon={<LuPencil size={15} />} onClick={() => navigate(`${base}/update/${e.empId}`)} />}
                           {e.empId != null && !e.primaryOwner && <Button variant="ghost" size="sm" aria-label={`Remove ${e.name}`} icon={<LuTrash2 size={15} />} onClick={() => void remove(e)} />}
                         </div></td>}

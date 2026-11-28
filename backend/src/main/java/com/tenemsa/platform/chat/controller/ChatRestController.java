@@ -11,6 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
+/**
+ * REST side of chat: history and actions on messages.
+ * The caller is always derived from the JWT and must be a participant in the conversation; the ids in the request are never trusted for identity.
+ */
 @RestController
 @RequestMapping("/api/chat")
 public class ChatRestController {

@@ -8,6 +8,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * One place for every outbound email the app sends. Previously
  * EmployeeServiceImpl had its own private sendWelcomeEmail() method built
@@ -76,6 +78,15 @@ public class EmailService {
         return send(toEmail, MailTemplates.passwordReset(name, companyName, url("/reset-password?token=" + enc(rawToken)), verifyMinutes));
     }
 
+    /** The one-time code for the second step of sign-in, or for confirming a new company's owner. */
+    public boolean sendSecurityCodeEmail(String toEmail, String name, String heading, String intro, String code, int minutes) {
+        if (!emailEnabled) {
+            // Nobody could sign in on a machine with mail switched off, so say the code where the developer can read it.
+            log.warn("Email is switched off. The one-time code for {} is {} (shown only because email is off).", toEmail, code);
+        }
+        return send(toEmail, MailTemplates.securityCode(name, heading, intro, code, minutes));
+    }
+
     public boolean sendPasswordChangedEmail(String toEmail, String name, String companyName) {
         return send(toEmail, MailTemplates.passwordChanged(name, companyName, url("/forgot-password")));
     }
@@ -106,6 +117,22 @@ public class EmailService {
 
     public boolean sendBillingEmail(String toEmail, String name, String subject, String heading, String message, String[][] rows) {
         return send(toEmail, MailTemplates.billing(name, subject, heading, message, rows, url("/admin/billing")));
+    }
+
+    public boolean sendInterviewEmail(String toEmail, String name, String subject, String heading, String message, String[][] rows, String linkUrl, String linkLabel) {
+        return send(toEmail, MailTemplates.interview(name, subject, heading, message, rows, linkUrl, linkLabel));
+    }
+
+    public boolean sendApplicationEmail(String toEmail, String name, String company, String role) {
+        return send(toEmail, MailTemplates.application(name, company, role));
+    }
+
+    public boolean sendJobAlertConfirm(String toEmail, String summary, String token) {
+        return send(toEmail, MailTemplates.jobAlertConfirm(summary, url("/jobs/alerts/confirm?token=" + token), url("/jobs/alerts/unsubscribe?token=" + token)));
+    }
+
+    public boolean sendJobAlertDigest(String toEmail, String summary, List<String> jobLines, String jobsPath, String token) {
+        return send(toEmail, MailTemplates.jobAlertDigest(summary, jobLines.stream().map(l -> l.replace(": /jobs/", ": " + url("/jobs/"))).toList(), url(jobsPath), url("/jobs/alerts/unsubscribe?token=" + token)));
     }
 
     private boolean send(String toEmail, MailTemplates.Mail mail) {

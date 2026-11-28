@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor H as HR or manager
+  participant UI as Web app
+  participant AG as Agent service
+  participant AI as AI gateway
+  participant DB as Database
+  H->>UI: Ask the agent to review a ticket or candidate
+  UI->>AG: propose
+  AG->>AI: Prompt with the facts (no personal details for candidates)
+  AI-->>AG: Suggested actions as JSON
+  AG->>AG: Validate against real people, projects, stages
+  AG->>DB: Save proposal as PENDING
+  AG-->>UI: Show the proposal
+  H->>UI: Tick the actions to accept
+  UI->>AG: approve
+  AG->>DB: Run accepted actions in ONE transaction, as the approver
+  AG->>DB: Audit entry
+  Note over AG,DB: Nothing changes before approval. Hiring is never automated.

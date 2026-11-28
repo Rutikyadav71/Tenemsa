@@ -6,6 +6,9 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
+/**
+ * Employee management operations. Every method takes the company id first and must only touch that company's users.
+ */
 public interface EmployeeService {
 
     Page<User> getAll(Long companyId, Pageable pageable);

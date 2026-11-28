@@ -2,6 +2,10 @@ package com.tenemsa.platform.auth.dto;
 
 import com.tenemsa.platform.employee.model.Role;
 
+/**
+ * Request body for creating an admin-panel account.
+ * The role field only matters for /api/admin/register-by-admin; /api/admin/register ignores it and always creates the bootstrap Owner.
+ */
 public class RegisterRequest {
     private String name;
     private String email;

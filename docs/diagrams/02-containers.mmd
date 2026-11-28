@@ -1,0 +1,24 @@
+flowchart TB
+  browser["Browser"]
+  subgraph edge["Web server (nginx)"]
+    spa["React single-page app<br/>static files"]
+    seo["/sitemap.xml and /robots.txt<br/>passed to the API"]
+  end
+  subgraph core["Application"]
+    api["Spring Boot API<br/>Java 21<br/>REST + WebSocket"]
+    sched["Scheduled jobs<br/>job alerts, due reminders,<br/>cleanup"]
+  end
+  db[("PostgreSQL 14+<br/>or MySQL<br/>(Flyway migrations)")]
+  vec[("pgvector<br/>knowledge-base search")]
+  console["Platform console<br/>(separate app)"]
+  ml["ML service (Flask)<br/>parked"]
+  browser --> spa
+  browser -->|"/api/..."| api
+  browser --> seo
+  seo --> api
+  console --> api
+  api --> db
+  db --- vec
+  sched --- api
+  api -.-> ml
+  api --> ext["External services<br/>email, payments, AI,<br/>meetings, images"]

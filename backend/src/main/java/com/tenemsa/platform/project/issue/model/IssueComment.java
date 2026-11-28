@@ -5,6 +5,10 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * A comment on a project issue, scoped by company_id.
+ * The author's name is copied at write time so the comment still reads correctly if the author is later deleted.
+ */
 @Entity
 @Table(
         name = "issue_comments",

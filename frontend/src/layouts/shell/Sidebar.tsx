@@ -1,8 +1,10 @@
+/** Collapsible grouped sidebar for the current workspace, built from the permission-filtered nav config. Which groups are open is remembered in localStorage. */
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { LuChevronDown } from "react-icons/lu";
 import type { Workspace } from "../../shared/lib/roles";
-import { Logo } from "../../shared/ui";
+import { CompanyLogo, Logo } from "../../shared/ui";
+import { useBrand } from "../../shared/lib/identity";
 import { findItem, toPath, visibleGroups } from "./navConfig";
 
 const OPEN_KEY = "tenemsa-nav-open";
@@ -37,14 +39,17 @@ export default function Sidebar({ workspace, collapsed, onNavigate }: SidebarPro
     return next;
   });
 
-  const company = localStorage.getItem("companyName") || "";
+  const brand = useBrand();
+  const company = brand.name || localStorage.getItem("companyName") || "";
 
   return (
     <nav className={`sh-sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sh-brand">
         {collapsed ? <Logo icon height={30} plate={false} /> : <Logo height={32} />}
       </div>
-      {!collapsed && company && <div className="sh-workspace" title={company}><span className="sh-workspace-dot" />{company}</div>}
+      {company && (collapsed
+        ? <div className="sh-workspace-mini" title={company}><CompanyLogo name={company} logoUrl={brand.logoUrl} color={brand.color} size={30} /></div>
+        : <NavLink to={`/${workspace}/company`} className="sh-workspace" title={`${company} · company profile`}><CompanyLogo name={company} logoUrl={brand.logoUrl} color={brand.color} size={26} /><span className="sh-workspace-name">{company}</span></NavLink>)}
 
       <div className="sh-scroll">
         {groups.map(g => {

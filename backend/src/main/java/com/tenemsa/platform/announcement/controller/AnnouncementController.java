@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Sending announcements to an audience and previewing the audience size beforehand.
+ * Sending needs announcement:send, the company comes from the JWT, and each send is recorded in the audit log.
+ */
 @RestController
 @RequestMapping("/api/announcements")
 public class AnnouncementController {

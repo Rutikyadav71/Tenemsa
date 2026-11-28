@@ -1,3 +1,7 @@
+/**
+ * Setup checklist for the person configuring the company. Steps are ticked by hand because the app cannot tell what is done, and the ticks are remembered per company in this browser's localStorage.
+ * Only steps the person's permissions allow are shown.
+ */
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LuCheck, LuRocket } from "react-icons/lu";

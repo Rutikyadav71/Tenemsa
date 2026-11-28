@@ -1,0 +1,18 @@
+.lp-page{display:grid;gap:16px;min-width:0;}
+.lp-row{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--hairline);}
+.lp-row:first-child{border-top:0;}
+.lp-dot{width:12px;height:12px;border-radius:50%;flex:none;}
+.lp-main{flex:1;min-width:0;}
+.lp-main b{display:block;color:var(--text-1);font-size:14px;}
+.lp-main small{color:var(--text-3);font-size:12.5px;}
+.lp-actions{display:flex;gap:6px;flex:none;}
+.lp-form{display:grid;gap:14px;padding:20px;}
+.lp-checks{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--text-2);}
+.lp-checks label{display:flex;gap:6px;align-items:center;cursor:pointer;}
+.lp-bal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
+.lp-card{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg-surface);display:grid;gap:4px;border-top:3px solid var(--lc,var(--accent));}
+.lp-card span{font-size:12px;color:var(--text-3);}
+.lp-card strong{font-size:22px;color:var(--text-1);line-height:1.1;}
+.lp-card small{font-size:12px;color:var(--text-3);}
+.lp-preview{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--bg-hover);color:var(--text-2);}
+.lp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;}

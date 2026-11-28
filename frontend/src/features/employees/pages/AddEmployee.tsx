@@ -1,3 +1,7 @@
+/**
+ * "Add employee" page: creates an account; the new person gets a welcome email to set their own password.
+ * The role choices depend on the signed-in role (Owner: any, Admin: Manager only, HR: Employee or Intern), mirroring the backend, which is the real check.
+ */
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { addEmployee } from "../services/EmployeeService";

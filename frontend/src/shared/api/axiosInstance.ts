@@ -1,3 +1,7 @@
+/**
+ * The single axios client for the backend: attaches the JWT, renews it shortly before expiry, and on a 401 refreshes once (concurrent 401s share one in-flight refresh to avoid racing refresh-token rotation).
+ * Only 401 ends the session; 403 just means the user lacks permission for that endpoint and is passed through.
+ */
 import { flagSessionExpired } from '../../features/auth/components/sessionNotice';
 import axios, { type InternalAxiosRequestConfig, type AxiosError, type AxiosRequestConfig } from 'axios';
 import { API_BASE_URL } from './apiConfig';
@@ -41,7 +45,7 @@ axiosInstance.interceptors.request.use(
 // refresh call instead.
 let inFlightRefresh: Promise<string | null> | null = null;
 
-const isAuthCall = (url?: string) => !!url && /\/api\/(auth\/(login|refresh|forgot-password|reset-password)|admin\/login)/.test(url);
+const isAuthCall = (url?: string) => !!url && /\/api\/(auth\/(login|refresh|forgot-password|reset-password|2fa|captcha)|admin\/login)/.test(url);
 
 /** Seconds until the access token expires; 0 when it can't be read. Only used to decide when to refresh. */
 function secondsLeft(token: string): number {
@@ -61,24 +65,42 @@ function redirectToLogin() {
 
 const TRANSIENT = '__transient__';
 
+/**
+ * Renews the session. Runs under a lock shared by every open tab: refresh tokens rotate, so two tabs
+ * refreshing at once used to make one of them present an already-used token and sign the person out
+ * (most visible after closing a tab or reopening the app). Inside the lock the stored tokens are
+ * re-read, because another tab may already have renewed them while this one waited.
+ */
 async function performRefresh(): Promise<string | null> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
-  try {
-    // Deliberately a raw axios call, not axiosInstance — going through
-    // axiosInstance here would re-enter this same interceptor if the
-    // refresh call itself ever 401s, which is exactly the kind of infinite
-    // loop this function exists to prevent.
-    const res = await axios.post<AuthResponse>(`${API_BASE_URL}/api/auth/refresh`, { refreshToken });
-    updateTokens(res.data.token, res.data.refreshToken);
-    return res.data.token;
-  } catch (e) {
-    const status = (e as AxiosError).response?.status;
-    // Only a real rejection of the refresh token means "signed out". A network blip or server
-    // restart must not throw the person out of their session.
-    if (status === 400 || status === 401 || status === 403) return null;
-    return TRANSIENT;
-  }
+  const run = async (): Promise<string | null> => {
+    const current = localStorage.getItem('token');
+    // Another tab finished the job while we waited for the lock.
+    if (current && current !== staleToken && secondsLeft(current) > 30) return current;
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return null;
+    try {
+      // Deliberately a raw axios call, not axiosInstance: going through it would re-enter this same
+      // interceptor if the refresh call itself ever 401s.
+      const res = await axios.post<AuthResponse>(`${API_BASE_URL}/api/auth/refresh`, { refreshToken });
+      updateTokens(res.data.token, res.data.refreshToken);
+      return res.data.token;
+    } catch (e) {
+      const status = (e as AxiosError).response?.status;
+      if (status === 400 || status === 401 || status === 403) {
+        // The token may have been rotated by another tab a moment ago; if storage now holds a
+        // different, fresh token, that tab won and this session is still good.
+        const latest = localStorage.getItem('token');
+        if (latest && latest !== staleToken && secondsLeft(latest) > 0) return latest;
+        if (getRefreshToken() !== refreshToken) return latest;
+        return null;
+      }
+      // A network blip or server restart must not throw the person out of their session.
+      return TRANSIENT;
+    }
+  };
+  const staleToken = localStorage.getItem('token');
+  const locks = (navigator as Navigator & { locks?: { request<T>(name: string, cb: () => Promise<T>): Promise<T> } }).locks;
+  return locks ? locks.request('tenemsa-refresh', run) : run();
 }
 
 // Response interceptor — only redirect on 401 (token expired/invalid).
@@ -97,7 +119,7 @@ axiosInstance.interceptors.response.use(
       // themselves failing — that's a real "you are logged out," not an
       // expired-access-token blip.
       const url = original.url || '';
-      if (url.includes('/api/auth/refresh') || url.includes('/api/auth/login') || url.includes('/api/admin/login')) {
+      if (url.includes('/api/auth/refresh') || url.includes('/api/auth/login') || url.includes('/api/auth/2fa') || url.includes('/api/admin/login')) {
         redirectToLogin();
         return Promise.reject(error);
       }

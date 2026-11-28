@@ -1,7 +1,11 @@
+/**
+ * Public page explaining how a Tenemsa workspace works: step-by-step flow, the Showcase screens, per-role views and FAQ.
+ */
 import { Link } from "react-router-dom";
 import PublicLayout from "../components/PublicLayout";
 import WorkflowSteps from "../components/WorkflowSteps";
 import Reveal from "../components/Reveal";
+import Showcase from "../components/Showcase";
 import { FAQ, ROLES } from "../content";
 
 export default function HowItWorksPage() {
@@ -16,6 +20,8 @@ export default function HowItWorksPage() {
         <h2 id="steps">Step by step</h2>
         <WorkflowSteps detailed />
       </section>
+
+      <Showcase heading="Using each part, step by step" />
 
       <section className="mk-section" aria-labelledby="roles">
         <h2 id="roles">What each role does</h2>

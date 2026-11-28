@@ -17,6 +17,10 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Team CRUD for the caller's company; every lookup is filtered by company_id from the JWT.
+ * Listing is open to any authenticated user. Changes need team:manage:any, or team:manage:own for the lead of that team.
+ */
 @RestController
 @RequestMapping("/api/teams")
 public class TeamController {

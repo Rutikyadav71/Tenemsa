@@ -1,3 +1,4 @@
+/** AI writing assistant: drafts an announcement, reminder or similar message from a kind, tone, audience and key points (POST /api/ai/writer/draft). The draft is editable and can be copied, or sent on to Announcements for users with announcement:send. */
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LuCopy, LuMail, LuSend, LuSparkles } from "react-icons/lu";

@@ -9,5 +9,6 @@ public enum AiFeature {
     HR_ASSISTANT,
     KB_EMBEDDING,
     KB_ANSWER,
-    CONNECTED_APPS
+    CONNECTED_APPS,
+    AGENT
 }

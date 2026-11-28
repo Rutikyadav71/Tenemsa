@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface BillingEventRepository extends JpaRepository<BillingEvent, Long> {
-    boolean existsByRazorpayEventId(String id);
+    boolean existsByGatewayEventId(String id);
     List<BillingEvent> findByCompanyIdAndEventTypeOrderByCreatedAtDesc(Long companyId, String eventType, Pageable pageable);
 }

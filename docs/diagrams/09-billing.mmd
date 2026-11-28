@@ -1,0 +1,18 @@
+flowchart LR
+  co["Company owner"]
+  bill["Billing service"]
+  gwi["PaymentGateway interface"]
+  rz["Razorpay adapter"]
+  st["Stripe adapter"]
+  set[("payment_settings<br/>active gateway, set in<br/>the platform console")]
+  wh["Webhook endpoint<br/>verifies signature"]
+  sub[("Subscriptions, payments,<br/>receipts")]
+  co --> bill
+  bill --> gwi
+  set --> gwi
+  gwi --> rz
+  gwi --> st
+  rz --> wh
+  st --> wh
+  wh --> sub
+  bill --> sub

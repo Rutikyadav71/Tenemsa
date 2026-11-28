@@ -13,6 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Data access for users. Email is unique per company only, so use findByEmailAndCompanyId whenever the tenant is known
+ * and findAllByEmail only for pre-login flows that must find the workspace themselves. Finders fetch the company eagerly to avoid lazy-loading and JSON proxy errors.
+ */
 public interface UserRepository extends JpaRepository<User, Long> {
 
     // Email is unique per company only (uk_users_company_email), so the

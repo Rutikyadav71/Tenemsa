@@ -1,0 +1,28 @@
+flowchart LR
+  emp["Employees, managers, HR<br/>(company staff)"]
+  owner["Company owner / admin"]
+  seeker["Job seekers<br/>(no account)"]
+  sysadm["Platform administrators<br/>(2 people)"]
+  subgraph T["Tenemsa"]
+    app["Tenemsa web app<br/>(workspace + public site)"]
+    console["Platform console<br/>(hidden admin app)"]
+    api["Tenemsa API"]
+  end
+  mail["Email provider<br/>(SMTP)"]
+  pay["Payment partners<br/>Razorpay / Stripe"]
+  ai["AI model provider"]
+  meet["Zoom / Google Meet /<br/>Microsoft Teams"]
+  oauth["Google sign-in,<br/>GitHub, Microsoft"]
+  files["Cloudinary<br/>(images)"]
+  emp --> app
+  owner --> app
+  seeker --> app
+  sysadm --> console
+  app --> api
+  console --> api
+  api --> mail
+  api --> pay
+  api --> ai
+  api --> meet
+  api --> oauth
+  api --> files

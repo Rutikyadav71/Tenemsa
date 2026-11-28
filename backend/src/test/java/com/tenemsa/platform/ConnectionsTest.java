@@ -101,7 +101,7 @@ class ConnectionsTest {
         MockHttpServletResponse a = call(post("/api/connections/github/authorize"), token, null);
         assertThat(a.getStatus()).as(a.getContentAsString()).isEqualTo(200);
         String url = json.readTree(a.getContentAsString()).get("url").asText();
-        assertThat(url).startsWith("https://github.com/login/oauth/authorize").contains("client_id=gh-client").contains("localhost%3A8080%2Fapi%2Fconnections%2Fcallback%2Fgithub");
+        assertThat(url).startsWith("https://github.com/login/oauth/authorize").contains("client_id=gh-client").contains("prompt=select_account").contains("localhost%3A8080%2Fapi%2Fconnections%2Fcallback%2Fgithub");
         String state = java.net.URLDecoder.decode(stateOf(url), java.nio.charset.StandardCharsets.UTF_8);
         return mvc.perform(get("/api/connections/callback/github").param("code", "abc").param("state", state))
                 .andReturn().getResponse().getHeader("Location");
@@ -112,7 +112,7 @@ class ConnectionsTest {
         Co c = company();
         JsonNode l = json.readTree(call(get("/api/connections"), c.ownerToken(), null).getContentAsString());
         assertThat(l.get("ready").asBoolean()).isTrue();
-        assertThat(l.get("apps")).hasSize(5);
+        assertThat(l.get("apps")).hasSize(8);
         assertThat(l.get("apps").get(0).get("enabled").asBoolean()).isFalse();
         assertThat(call(post("/api/connections/github/authorize"), c.ownerToken(), null).getStatus()).isEqualTo(403);
 
@@ -272,5 +272,52 @@ class ConnectionsTest {
         assertThat(crypto.verify(signed)).isEqualTo("a|b");
         assertThat(crypto.verify(signed + "x")).isNull();
         assertThat(crypto.verify(null)).isNull();
+    }
+
+    private String connectGithubForCompany(String token) throws Exception {
+        MockHttpServletResponse a = call(post("/api/connections/github/authorize-company"), token, null);
+        assertThat(a.getStatus()).as(a.getContentAsString()).isEqualTo(200);
+        String state = java.net.URLDecoder.decode(stateOf(json.readTree(a.getContentAsString()).get("url").asText()), java.nio.charset.StandardCharsets.UTF_8);
+        return mvc.perform(get("/api/connections/callback/github").param("code", "abc").param("state", state))
+                .andReturn().getResponse().getHeader("Location");
+    }
+
+    @Test
+    void anAdminCanConnectAnAppForTheWholeCompanyButEmployeesCannot() throws Exception {
+        Co c = company();
+        call(put("/api/connections/apps/github"), c.ownerToken(), Map.of("enabled", true));
+        String emp = employeeToken(c);
+        assertThat(call(post("/api/connections/github/authorize-company"), emp, null).getStatus()).isEqualTo(403);
+
+        assertThat(connectGithubForCompany(c.ownerToken())).contains("status=ok");
+        // stored once, under the company (user_id 0), remembering which admin connected it
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM connections WHERE company_id = ? AND user_id = 0", Long.class, c.companyId())).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT connected_by_user_id FROM connections WHERE company_id = ? AND user_id = 0", Long.class, c.companyId())).isNotNull();
+
+        // everyone sees it as the company's connection, nobody's personal one
+        for (String t : new String[]{c.ownerToken(), emp}) {
+            JsonNode gh = json.readTree(call(get("/api/connections"), t, null).getContentAsString()).get("apps").get(0);
+            assertThat(gh.get("connected").asBoolean()).isFalse();
+            assertThat(gh.get("company").get("connected").asBoolean()).isTrue();
+            assertThat(gh.get("company").get("account").asText()).isEqualTo("octo");
+        }
+        assertThat(call(get("/api/connections/github/company/preview"), emp, null).getStatus()).isEqualTo(403);
+        JsonNode items = json.readTree(call(get("/api/connections/github/company/preview"), c.ownerToken(), null).getContentAsString());
+        assertThat(items.get(0).get("title").asText()).contains("Fix login");
+
+        assertThat(call(delete("/api/connections/github/company"), emp, null).getStatus()).isEqualTo(403);
+        assertThat(call(delete("/api/connections/github/company"), c.ownerToken(), null).getStatus()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM connections WHERE company_id = ?", Long.class, c.companyId())).isZero();
+    }
+
+    @Test
+    void aCompanyConnectionCountsTowardThePlanLimitAndIsNotAPersonalSignIn() throws Exception {
+        Co c = company();
+        call(put("/api/connections/apps/github"), c.ownerToken(), Map.of("enabled", true));
+        assertThat(connectGithubForCompany(c.ownerToken())).contains("status=ok");
+        // the Free test plan allows one connection and the company one used it
+        assertThat(call(post("/api/connections/github/authorize"), c.ownerToken(), null).getStatus()).isEqualTo(409);
+        // the company connection is never offered as one of the person's own apps
+        assertThat(call(get("/api/connections/github/preview"), c.ownerToken(), null).getStatus()).isEqualTo(404);
     }
 }

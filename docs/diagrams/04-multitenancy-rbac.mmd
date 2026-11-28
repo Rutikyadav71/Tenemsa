@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph cA["Company A"]
+    ua["Users A"]
+    da[("Rows with company_id = A")]
+  end
+  subgraph cB["Company B"]
+    ub["Users B"]
+    db2[("Rows with company_id = B")]
+  end
+  tok["Access token carries<br/>user id, company id, role"]
+  guard["Every service call reads company id<br/>from the token, never from the request"]
+  ua --> tok
+  ub --> tok
+  tok --> guard
+  guard -->|"only A rows"| da
+  guard -->|"only B rows"| db2
+  roles["Roles: Owner, Admin, HR, Manager, Employee, Intern<br/>each role = a set of permissions"]
+  roles --> guard
+  note["Asking for another company's record<br/>returns 404, as if it did not exist"]
+  guard --- note

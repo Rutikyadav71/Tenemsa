@@ -1,6 +1,12 @@
-import { useRef, useState, useCallback, useEffect, type ChangeEvent, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent, type WheelEvent as ReactWheelEvent } from "react";
+/**
+ * Round profile-photo picker with a crop/zoom/rotate modal; accepts JPG, PNG or WEBP only.
+ * Uploads to POST /api/upload/profile/{empId} unless a customUploadFn is supplied (used for admin-side uploads), and refreshes the cached own-photo when it is the signed-in user's.
+ */
+import { useRef, useState, useCallback, useEffect, type ChangeEvent,type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { createPortal } from "react-dom";
 import axiosInstance from "../api/axiosInstance";
 import { errorMessage } from "../lib/errors";
+import { setMyPhoto } from "../lib/identity";
 
 interface ImageCropperModalProps {
   imageDataUrl: string;
@@ -8,7 +14,7 @@ interface ImageCropperModalProps {
   onClose: () => void;
 }
 
-const CameraIcon = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.8" /></svg>;
+const CameraIcon = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.8" /></svg>;
 const ZoomInIcon = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="1.8" /><path d="M21 21l-4.35-4.35M11 8v6M8 11h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 const ZoomOutIcon = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="1.8" /><path d="M21 21l-4.35-4.35M8 11h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 const RotateIcon = () => <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M23 4v6h-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
@@ -71,10 +77,10 @@ function ImageCropperModal({ imageDataUrl, onSave, onClose }: ImageCropperModalP
     }, "image/jpeg", 0.92);
   };
 
-  return (
+  return createPortal(
     <div style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.9)", backdropFilter: "blur(8px)",
-      display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999, animation: "fadeIn .18s ease"
+      display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100000, animation: "fadeIn .18s ease"
     }}>
       <div style={{
         background: "var(--bg-elevated)", border: "1px solid var(--border-bright)",
@@ -155,7 +161,7 @@ function ImageCropperModal({ imageDataUrl, onSave, onClose }: ImageCropperModalP
       </div>
       <style>{`@keyframes fadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
-  );
+  , document.body);
 }
 
 const AV_COLORS = ["#6366f1", "#2dd4bf", "#22c55e", "#f59e0b", "#ef4444", "#a78bfa"];
@@ -169,6 +175,12 @@ interface ProfileImageUploadProps {
   size?: number;
   editable?: boolean;
   customUploadFn?: (file: File) => Promise<string>;
+  showHint?: boolean;
+  onError?: (message: string) => void;
+  /** Size of the round camera button (default 28). */
+  badgeSize?: number;
+  /** How far the camera button sits from the picture corner. Negative moves it outwards. */
+  badgeOffset?: number;
 }
 
 /**
@@ -180,14 +192,17 @@ interface ProfileImageUploadProps {
  *   onUpload(url)  — callback with new URL after upload
  *   size           — avatar size px (default 80)
  *   editable       — show camera button (default true)
+ *   showHint       — show the small "Click camera · JPG PNG WEBP" line under the picture (default true)
+ *   onError(msg)   — when given, problems are reported here (for example as a toast) instead of being drawn under the picture
  *   customUploadFn — optional async fn(File) => string (url). Overrides default upload.
  *                    Used by AdminProfile to hit /api/upload/admin-profile/{id}.
  */
-export default function ProfileImageUpload({ empId, currentUrl, name, onUpload, size = 80, editable = true, customUploadFn }: ProfileImageUploadProps) {
+export default function ProfileImageUpload({ empId, currentUrl, name, onUpload, size = 80, editable = true, customUploadFn, showHint = true, onError, badgeSize = 28, badgeOffset = -2 }: ProfileImageUploadProps) {
   const [preview, setPreview] = useState<string | null>(currentUrl || null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setErrorState] = useState("");
+  const setError = (m: string) => { setErrorState(m); if (m && onError) onError(m); };
   const inputRef = useRef<HTMLInputElement>(null);
   const color = getColor(name);
   const initials = name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) || "?";
@@ -223,9 +238,7 @@ export default function ProfileImageUpload({ empId, currentUrl, name, onUpload, 
       setCropSrc(null);
       setError("");
       onUpload?.(url);
-      if (String(empId) === String(localStorage.getItem("empId"))) {
-        localStorage.setItem("profileImageUrl", url);
-      }
+      if (String(empId) === String(localStorage.getItem("empId")) || String(empId) === String(localStorage.getItem("id"))) setMyPhoto(url);
     } catch (err) {
       setError(errorMessage(err, "We couldn't upload the photo. Please try again."));
       setCropSrc(null);
@@ -261,20 +274,16 @@ export default function ProfileImageUpload({ empId, currentUrl, name, onUpload, 
           </div>
         )}
         {editable && !uploading && (
-          <button onClick={() => inputRef.current?.click()} title="Change photo"
-            style={{
-              position: "absolute", bottom: -2, right: -2, width: 28, height: 28, borderRadius: "50%",
-              background: "var(--accent)", color: "white", border: "2px solid var(--bg-surface)",
-              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer"
-            }}>
+          <button type="button" className="tn-camera" onClick={() => inputRef.current?.click()} title="Change photo" aria-label="Change profile photo"
+            style={{ bottom: badgeOffset, right: badgeOffset, width: badgeSize, height: badgeSize }}>
             <CameraIcon />
           </button>
         )}
       </div>
       <input ref={inputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp"
         style={{ display: "none" }} onChange={handleFileSelect} />
-      {editable && !uploading && <div style={{ fontSize: 11, color: "var(--text-3)", textAlign: "center" }}>Click camera · JPG PNG WEBP · max 2 MB</div>}
-      {error && <div style={{
+      {editable && !uploading && showHint && <div style={{ fontSize: 11, color: "var(--text-3)", textAlign: "center" }}>Click camera · JPG PNG WEBP · max 2 MB</div>}
+      {error && !onError && <div style={{
         fontSize: 12, color: "var(--red)", padding: "6px 12px", background: "var(--red-glow)",
         borderRadius: 6, border: "1px solid rgba(239,68,68,0.3)", maxWidth: 260, textAlign: "center", lineHeight: 1.5
       }}>{error}</div>}

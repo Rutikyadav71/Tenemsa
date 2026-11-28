@@ -1,4 +1,10 @@
+/**
+ * Chat page: contact sidebar plus the open conversation, with a collapsible sidebar on desktop and swipe/toggle behaviour on mobile.
+ * Admin-tier users are identified by user ID and everyone else by employee ID. A "?with=<userId>" link opens that person's conversation directly.
+ */
 import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import axiosInstance from "../../../shared/api/axiosInstance";
 import { connect, disconnect } from "../services/chatService";
 import ChatSidebar from "../components/ChatSidebar";
 import ChatRoom from "../components/ChatRoom";
@@ -21,6 +27,26 @@ export default function ChatPage() {
   const [incomingMsg,     setIncomingMsg]     = useState<ChatMessage | null>(null);
   const [sidebarCollapsed,setSidebarCollapsed]= useState(false); // desktop
   const [mobileSbOpen,    setMobileSbOpen]    = useState(true);  // mobile
+
+  // "Message" buttons elsewhere link here as ?with=<userId>; open that conversation straight away.
+  const [params, setParams] = useSearchParams();
+  const withUser = params.get("with");
+  useEffect(() => {
+    if (!withUser) return;
+    let live = true;
+    axiosInstance.get(`/api/profile/${withUser}`).then(res => {
+      if (!live) return;
+      const p = res.data as { userId: number; empId: number | null; name: string; email: string; role: string; department: string | null; profileImageUrl: string | null };
+      // Admin-tier people are addressed by user id as "ADMIN"; everyone else by employee id as "USER" (see ChatUserController).
+      const adminTier = ["OWNER", "ADMIN", "SUPER_ADMIN"].includes(p.role);
+      const id = adminTier ? p.userId : p.empId;
+      if (id == null) return;
+      handleSelectUser({ id, name: p.name, email: p.email, department: p.department, profileImageUrl: p.profileImageUrl, role: adminTier ? "ADMIN" : "USER" });
+    }).catch(() => { /* if the person can't be found, the normal contact list is still there */ })
+      .finally(() => { if (live) setParams({}, { replace: true }); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [withUser]);
 
   const isMob = () => window.innerWidth <= 768;
   const touchX0 = useRef(0), touchX1 = useRef(0);

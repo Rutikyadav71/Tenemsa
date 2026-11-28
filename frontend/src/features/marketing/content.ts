@@ -37,7 +37,7 @@ export const FAQ: Faq[] = [
   { q: "Who decides what each person can see?", a: "The company. Roles come with sensible defaults, only owners and admins can change who holds which role, and every sensitive change is written to an audit log." },
   { q: "Do we have to use the AI features?", a: "No. AI is something the company switches on, and it can be switched off again at any time. Each company also has a monthly AI allowance." },
   { q: "Can the AI change my data or send messages by itself?", a: "No. It reads what the person asking is allowed to see and writes a reply. Connected apps such as Calendar or GitHub are read only." },
-  { q: "How do we pay?", a: "You can start on the free plan. Paid plans are billed monthly through Razorpay; Tenemsa never sees or stores card details. Plans that include a trial show it before you subscribe." },
+  { q: "How do we pay?", a: "You can start on the free plan. Paid plans are billed monthly through our payment partner (Razorpay or Stripe); Tenemsa never sees or stores card details. Plans that include a trial show it before you subscribe." },
   { q: "What if someone forgets their password?", a: "They use \"Forgot password\" on the sign-in page and get a link by email. Owners can also invite a person again." },
   { q: "How do I find my workspace?", a: "Use \"Find your workspace\" with your company name or the address your owner gave you. Your owner can also send you an invitation link." },
 ];

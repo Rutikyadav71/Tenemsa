@@ -66,3 +66,27 @@ Going live later means complete Razorpay KYC, switch to live keys and register t
 - **Console:** **Revenue** page with monthly recurring revenue (trials not counted), money collected this month, subscribers per plan and recent payments. Edit trial days in **Plans**.
 
 New endpoints: `POST /api/billing/plan-change`, `POST /api/billing/topup/checkout`, `POST /api/billing/topup/verify`, `GET|PUT /api/billing/details`, `GET /api/billing/usage`, console `GET /api/platform/billing/revenue`. Migration: `V17__billing_depth` (PostgreSQL applied on 16; MySQL syntax-parsed only).
+
+## Payment gateways (Razorpay and Stripe)
+
+Billing no longer talks to Razorpay directly. `BillingService` and `BillingExtrasService` use the `PaymentGateway` interface (package `billing.gateway`); each provider is one class.
+
+| | Razorpay | Stripe |
+|---|---|---|
+| Class | `RazorpayGateway` (wraps `RazorpayApi`) | `StripeGateway` (wraps `StripeApi`) |
+| Checkout | popup in the page | redirect to Stripe Checkout |
+| Proof of payment | browser signature, then webhook | webhook, plus a sync when the customer returns |
+| Plan change | at the next renewal | at once, prorated |
+| Webhook URL | `/api/billing/webhook/razorpay` | `/api/billing/webhook/stripe` |
+
+**Which one is used.** The Tenemsa team picks the active gateway on the console's Plans page (a button per gateway; one with missing keys is disabled). The default before anyone picks is `BILLING_GATEWAY` (RAZORPAY). Existing subscriptions stay with the gateway that created them (`subscriptions.gateway`), so switching never strands a paying company.
+
+**Neutral events.** Each gateway turns its webhook into a `GatewayEvent` using the `subscription.*` / `order.paid` names, so the handler (idempotent by event id, plan switching, emails) is shared. Stripe: `checkout.session.completed` becomes activated (or authenticated for a trial), `invoice.paid` becomes charged (zero invoices are ignored), `invoice.payment_failed` pending, `customer.subscription.deleted` cancelled, `customer.subscription.updated` carries the plan and period. Stripe signatures are checked as `HMAC(t.body)` with a 5 minute window.
+
+**Stripe set-up (test mode).** Set `STRIPE_SECRET_KEY` (`sk_test_...`), `STRIPE_WEBHOOK_SECRET` (`whsec_...`) and `STRIPE_CURRENCY` (default `inr`). In the Stripe dashboard add a webhook endpoint to `<backend>/api/billing/webhook/stripe` for `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Then in the console choose Stripe and press "Create in Stripe" on a plan (or let the first checkout create the price). Use card 4242 4242 4242 4242.
+
+**Adding another gateway.** Implement `PaymentGateway` as a Spring `@Component`, add its webhook endpoint in `BillingWebhookController`, add a plan reference column if it needs one. Nothing else changes.
+
+**Database (V28).** `razorpay_*` columns on subscriptions, billing events and token top-ups became `gateway_*`; `gateway` columns added; `plans.stripe_price_id`; table `payment_settings`. Plans keep `razorpay_plan_id`.
+
+Not tested live: Razorpay and Stripe calls are covered with fakes only. Try both in test mode before going live. Stripe's trial uses whole days and Stripe requires at least 48 hours for Checkout trials.

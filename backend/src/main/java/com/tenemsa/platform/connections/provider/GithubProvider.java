@@ -29,7 +29,7 @@ public class GithubProvider implements ConnectorProvider {
     @Override
     public String authorizeUrl(String redirectUri, String state, String pkceChallenge) {
         return "https://github.com/login/oauth/authorize?client_id=" + enc(clientId) + "&redirect_uri=" + enc(redirectUri)
-                + "&scope=" + enc("read:user repo") + "&state=" + enc(state);
+                + "&scope=" + enc("read:user repo") + "&prompt=select_account&state=" + enc(state);
     }
 
     @Override

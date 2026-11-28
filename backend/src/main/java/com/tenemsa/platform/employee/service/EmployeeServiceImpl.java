@@ -16,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Implements employee operations, always scoped by company id.
+ * Deleting an employee first removes their refresh and verification tokens and profile and clears the manager link of anyone who reported to them, otherwise the database refuses the delete.
+ */
 @Service
 public class EmployeeServiceImpl implements EmployeeService {
 
@@ -38,6 +42,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         for (String table : new String[]{"refresh_tokens", "verification_tokens"}) {
             jdbc.update("DELETE FROM " + table + " WHERE user_id IN (SELECT id FROM users WHERE company_id = ? AND emp_id = ?)", companyId, empId);
         }
+        // Their profile goes too, and anyone who reported to them is left with no manager set.
+        jdbc.update("UPDATE user_profiles SET reports_to_user_id = NULL WHERE reports_to_user_id IN (SELECT id FROM users WHERE company_id = ? AND emp_id = ?)", companyId, empId);
+        jdbc.update("DELETE FROM user_profiles WHERE user_id IN (SELECT id FROM users WHERE company_id = ? AND emp_id = ?)", companyId, empId);
     }
 
     @Override

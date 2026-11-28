@@ -1,3 +1,7 @@
+/**
+ * Platform console home for system administrators: counts of companies by status, people, AI requests (and failure rate) over 30 days,
+ * stored files, weekly new-company growth and the newest companies. Demo workspaces (names starting "demo-") are counted and flagged.
+ */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errText, fmtBytes, fmtDay, fmtNum } from "../api/client";

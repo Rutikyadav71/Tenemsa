@@ -1,3 +1,7 @@
+/**
+ * Chat client: a single STOMP-over-SockJS websocket connection (module-level, one per browser tab) plus attachment upload and download.
+ * Each user listens on a queue keyed by company, role and user ID so that tenants never share a queue; messages sent while offline are queued and sent on connect.
+ */
 import SockJS from "sockjs-client";
 import { Client, type IMessage } from "@stomp/stompjs";
 import { API_BASE_URL } from "../../../shared/api/apiConfig";

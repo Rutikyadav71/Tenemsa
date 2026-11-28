@@ -4,6 +4,11 @@ import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Spring Boot entry point. Before Spring starts it copies backend/.env into JVM system properties,
+ * so placeholders such as DB_HOST and JWT_SECRET resolve however the app is launched.
+ * Real environment variables and -D flags always win over .env, and a missing .env is fine.
+ */
 @SpringBootApplication
 public class TenemsaApplication {
 

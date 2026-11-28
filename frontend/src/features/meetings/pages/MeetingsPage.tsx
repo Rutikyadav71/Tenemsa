@@ -1,3 +1,7 @@
+/**
+ * Meeting summaries list. Pasted notes (30 to 20,000 characters) are turned into a draft summary and tasks by Tenemsa AI, which needs review before use.
+ * "New summary" is disabled when AI is off for the company or unavailable, and the remaining hourly AI requests for the user are shown.
+ */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LuPlus, LuClipboardList } from "react-icons/lu";

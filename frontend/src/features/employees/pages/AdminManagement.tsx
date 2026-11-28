@@ -1,3 +1,7 @@
+/**
+ * "Admin control" page: lists the company's Admin and HR accounts and lets the main (primary owner) administrator add them, freeze or delete them.
+ * Everyone else sees the list read-only. A company is capped at 4 administrators, and the main admin can't be frozen or deleted.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { LuPlus, LuSnowflake, LuTrash2, LuShieldCheck } from "react-icons/lu";
 import axiosInstance from "../../../shared/api/axiosInstance";

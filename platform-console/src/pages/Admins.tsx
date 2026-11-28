@@ -1,3 +1,7 @@
+/**
+ * Lists the platform's system administrator accounts and whether two-factor is active. Exactly two can exist; a second admin is a
+ * backup because one cannot reset the other's authenticator from here.
+ */
 import { useEffect, useState } from "react";
 import { api, errText, fmtDate, type Admin } from "../api/client";
 import { Alert, Badge, PageHead, Skeleton } from "../components/ui";

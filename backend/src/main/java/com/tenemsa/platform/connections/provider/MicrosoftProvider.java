@@ -33,7 +33,7 @@ public abstract class MicrosoftProvider implements ConnectorProvider {
     @Override
     public String authorizeUrl(String redirectUri, String state, String pkceChallenge) {
         return base() + "/authorize?client_id=" + enc(clientId) + "&response_type=code&response_mode=query&redirect_uri=" + enc(redirectUri)
-                + "&scope=" + enc(scopes()) + "&code_challenge=" + enc(pkceChallenge) + "&code_challenge_method=S256&state=" + enc(state);
+                + "&scope=" + enc(scopes()) + "&prompt=select_account&code_challenge=" + enc(pkceChallenge) + "&code_challenge_method=S256&state=" + enc(state);
     }
 
     @Override

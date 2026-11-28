@@ -1,3 +1,7 @@
+/**
+ * API client for the billing screens: plan overview, checkout, payment verification, plan changes, AI-token top-ups and billing details.
+ * Amounts are in paise. Checkout comes back as either a Razorpay popup or a redirect to a hosted gateway page (Stripe).
+ */
 import axiosInstance from "../../../shared/api/axiosInstance";
 
 export interface PlanView {
@@ -8,6 +12,7 @@ export interface TopupPack { code: string; name: string; tokens: number; pricePa
 export interface TopupRow { date: string; tokens: number; amountPaise: number; period: string; paymentId: string | null }
 export interface BillingOverview {
   paymentsEnabled: boolean;
+  gateway?: { code: string; label: string };
   currentPlan: string;
   usage: { people: number; maxPeople: number | null; aiTokensUsed: number; aiTokenBudget: number | null; aiTopupTokens: number; aiResetsOn: string };
   trialEligible: boolean;
@@ -17,14 +22,22 @@ export interface BillingOverview {
   subscription: { planCode: string; status: string; renewsOn: string | null; cancelAtPeriodEnd: boolean; trial: boolean; pendingPlanCode: string | null } | null;
   payments: { date: string; amountPaise: number | null; paymentId: string | null; status: string | null }[];
 }
-export interface Checkout { keyId: string; subscriptionId: string; planName: string; amountPaise: number }
+/** What the server asks the browser to do: open Razorpay's popup, or go to the gateway's hosted page (Stripe). */
+export type Checkout =
+  | { mode: "POPUP"; gateway: string; keyId: string; subscriptionId: string; planName: string; amountPaise: number }
+  | { mode: "REDIRECT"; gateway: string; url: string; planName: string; amountPaise: number };
+export type TopupCheckout =
+  | { mode: "POPUP"; gateway: string; keyId: string; orderId: string; amountPaise: number; packName: string }
+  | { mode: "REDIRECT"; gateway: string; url: string; amountPaise: number; packName: string };
 
 export const getBilling = async () => (await axiosInstance.get<BillingOverview>("/api/billing/overview")).data;
 export const startCheckout = async (plan: string) => (await axiosInstance.post<Checkout>("/api/billing/checkout", { plan })).data;
 export const verifyPayment = async (v: { paymentId: string; subscriptionId: string; signature: string }) =>
   (await axiosInstance.post<BillingOverview>("/api/billing/verify", v)).data;
+/** After coming back from a hosted payment page: refresh the subscription now. */
+export const syncBilling = async () => (await axiosInstance.post<BillingOverview>("/api/billing/sync", {})).data;
 export const changePlan = async (plan: string) => (await axiosInstance.post<BillingOverview>("/api/billing/plan-change", { plan })).data;
-export const startTopup = async (pack: string) => (await axiosInstance.post<{ keyId: string; orderId: string; amountPaise: number; packName: string }>("/api/billing/topup/checkout", { pack })).data;
+export const startTopup = async (pack: string) => (await axiosInstance.post<TopupCheckout>("/api/billing/topup/checkout", { pack })).data;
 export const verifyTopup = async (v: { orderId: string; paymentId: string; signature: string }) =>
   (await axiosInstance.post<BillingOverview>("/api/billing/topup/verify", v)).data;
 
@@ -71,7 +84,7 @@ function loadCheckout(): Promise<boolean> {
 }
 
 /** Opens the payment window. Resolves with the signed result, or null if the person closed it. Rejects with a message on failure. */
-export async function openCheckout(c: Checkout, who: { name?: string; email?: string }): Promise<RazorpayResponse | null> {
+export async function openCheckout(c: Extract<Checkout, { mode: "POPUP" }>, who: { name?: string; email?: string }): Promise<RazorpayResponse | null> {
   if (!(await loadCheckout())) throw new Error("The payment window could not load. Check your connection and try again.");
   const Razorpay = (window as unknown as { Razorpay: RazorpayCtor }).Razorpay;
   return new Promise((resolve, reject) => {
@@ -87,7 +100,7 @@ export async function openCheckout(c: Checkout, who: { name?: string; email?: st
 }
 
 /** Opens the payment window for a one-off token top-up (a Razorpay order). */
-export async function openTopupCheckout(c: { keyId: string; orderId: string; amountPaise: number; packName: string }, who: { name?: string; email?: string }): Promise<RazorpayOrderResponse | null> {
+export async function openTopupCheckout(c: Extract<TopupCheckout, { mode: "POPUP" }>, who: { name?: string; email?: string }): Promise<RazorpayOrderResponse | null> {
   if (!(await loadCheckout())) throw new Error("The payment window could not load. Check your connection and try again.");
   const Razorpay = (window as unknown as { Razorpay: RazorpayCtor }).Razorpay;
   return new Promise((resolve, reject) => {
