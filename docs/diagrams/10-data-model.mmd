@@ -1,0 +1,22 @@
+erDiagram
+  COMPANY ||--o{ USER : has
+  COMPANY ||--o{ TEAM : has
+  COMPANY ||--o{ PROJECT : owns
+  COMPANY ||--o{ JOB_OPENING : posts
+  COMPANY ||--o{ TICKET : receives
+  COMPANY ||--o{ SUBSCRIPTION : pays
+  USER ||--o{ ATTENDANCE : logs
+  USER ||--o{ LEAVE_REQUEST : requests
+  USER ||--o{ PAYSLIP : receives
+  USER ||--o{ GOAL : sets
+  PROJECT ||--o{ ISSUE : contains
+  PROJECT ||--o{ SPRINT : plans
+  PROJECT ||--o{ PROJECT_MEMBER : restricts
+  ISSUE ||--o{ COMMENT : has
+  JOB_OPENING ||--o{ CANDIDATE : receives
+  CANDIDATE ||--o| CANDIDATE_CV : stores
+  CANDIDATE ||--o{ INTERVIEW : has
+  INTERVIEW ||--o{ SCORECARD : collects
+  TICKET ||--o{ AGENT_PROPOSAL : may_get
+  CANDIDATE ||--o{ AGENT_PROPOSAL : may_get
+  JOB_ALERT }o--|| JOB_OPENING : matches

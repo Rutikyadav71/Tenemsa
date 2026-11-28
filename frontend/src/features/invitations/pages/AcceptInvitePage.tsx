@@ -1,3 +1,7 @@
+/**
+ * Public page opened from an invitation email (token in the address). The invitee confirms their name and chooses a password, which also signs them in.
+ * Owners and Admins land in the admin area; every other role goes to the employee portal.
+ */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvitation, previewInvitation } from "../services/invitationService";

@@ -1,3 +1,6 @@
+/**
+ * Help page with searchable step-by-step guides and a glossary of roles. Guides and the invite section are filtered by the viewer's permissions, so people only see what they can do.
+ */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LuCircleHelp, LuSearch } from "react-icons/lu";

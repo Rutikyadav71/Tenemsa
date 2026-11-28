@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.tenemsa</groupId>
 	<artifactId>tenemsa-backend</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
 	<name>Tenemsa-backend</name>
 	<description>Tenemsa - AI-powered multi-tenant business operating system (backend)</description>
 	<url/>

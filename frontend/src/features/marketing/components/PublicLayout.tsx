@@ -23,6 +23,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <header className="mk-bar">
         <Link to="/" aria-label="Tenemsa home"><Logo height={32} /></Link>
         <nav aria-label="Primary" className="mk-nav">
+          <NavLink to="/jobs" className="mk-navlink">Jobs</NavLink>
+          <NavLink to="/companies" className="mk-navlink">Companies</NavLink>
           <NavLink to="/how-it-works" className="mk-navlink">How it works</NavLink>
           <NavLink to="/contact" className="mk-navlink">Contact</NavLink>
           <button type="button" className="tn-btn tn-btn-ghost tn-btn-icon" onClick={() => setMode(dark ? "light" : "dark")}
@@ -50,6 +52,15 @@ export function SiteFooter() {
           <Link to="/how-it-works#roles">For every role</Link>
           <Link to="/how-it-works#faq">Questions</Link>
           <Link to="/register">Create a workspace</Link>
+        </nav>
+        <nav aria-label="Jobs">
+          <h2>Jobs</h2>
+          <Link to="/jobs">Browse jobs</Link>
+          <Link to="/jobs?posted=7">New this week</Link>
+          <Link to="/jobs?type=INTERN">Internships</Link>
+          <Link to="/jobs?workMode=REMOTE">Remote jobs</Link>
+          <Link to="/companies">Companies hiring</Link>
+          <Link to="/jobs/saved">Saved jobs</Link>
         </nav>
         <nav aria-label="Get started">
           <h2>Get started</h2>

@@ -1,3 +1,4 @@
+/** Quick-search palette: jumps to any page the user may open, plus projects (needs project:view) and people (needs user:view:any, searched after 2+ characters). */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";

@@ -1,3 +1,7 @@
+/**
+ * "Edit employee" page: loads the employee (by employee ID in the URL) from the employee list and saves changes to their details.
+ * The role is never sent on update because the backend ignores it and it can't be edited here.
+ */
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getEmployees, updateEmployee } from "../services/EmployeeService";

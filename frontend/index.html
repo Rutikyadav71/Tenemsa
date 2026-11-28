@@ -15,11 +15,84 @@
       } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
     })();
   </script>
+  <link rel="preload" as="image" href="/brand/tenemsa-logo-splash.webp" type="image/webp" />
+  <style>
+    /* Start-up screen. Plain HTML and CSS so it paints before any script has downloaded; src/shared/lib/boot.ts removes it. */
+    #boot{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#f3f5fa;color:#556579;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s ease,transform .5s ease;}
+    html[data-theme="dark"] #boot{background:#0a0d14;color:#8d98ac;}
+    html.bt-skip #boot{display:none;}
+    #boot.bt-out{opacity:0;transform:scale(1.025);pointer-events:none;}
+    #boot .bt-glow{position:absolute;inset:0;background:radial-gradient(560px 360px at 50% 46%,rgba(95,95,232,.2),transparent 70%);animation:bt-glow 3.2s ease-in-out infinite;}
+    #boot .bt-orb{position:absolute;border-radius:50%;filter:blur(42px);opacity:.5;pointer-events:none;}
+    #boot .bt-o1{width:300px;height:300px;left:8%;top:10%;background:rgba(59,130,246,.35);animation:bt-drift1 9s ease-in-out infinite alternate;}
+    #boot .bt-o2{width:260px;height:260px;right:6%;bottom:8%;background:rgba(52,211,153,.30);animation:bt-drift2 11s ease-in-out infinite alternate;}
+    #boot .bt-o3{width:220px;height:220px;right:24%;top:6%;background:rgba(167,139,250,.28);animation:bt-drift3 10s ease-in-out infinite alternate;}
+    html:not([data-theme="dark"]) #boot .bt-orb{opacity:.38;}
+    #boot .bt-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px;transition:transform .6s cubic-bezier(.5,0,.2,1),opacity .5s ease,filter .5s ease;}
+    #boot .bt-ring{position:absolute;left:50%;top:calc(50% - 38px);width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;border:1.5px solid rgba(95,95,232,.45);opacity:0;animation:bt-ping 2.8s cubic-bezier(.2,.6,.3,1) 1s infinite;pointer-events:none;}
+    #boot .bt-r2{animation-delay:1.9s;border-color:rgba(45,212,191,.4);}
+    #boot .bt-plate{position:relative;overflow:hidden;border-radius:18px;padding:0;animation:bt-in .8s cubic-bezier(.2,.8,.2,1) both,bt-float 4.2s ease-in-out 1.2s infinite;}
+    html[data-theme="dark"] #boot .bt-plate{background:#fff;padding:14px 26px;box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(95,95,232,.25);}
+    #boot .bt-logo{display:block;width:min(340px,72vw);height:auto;-webkit-mask-image:linear-gradient(90deg,#000 45%,transparent 55%);mask-image:linear-gradient(90deg,#000 45%,transparent 55%);-webkit-mask-size:260% 100%;mask-size:260% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;animation:bt-wipe 1.15s cubic-bezier(.65,0,.2,1) .3s both;}
+    #boot .bt-plate::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-18deg);animation:bt-shine 1.1s ease-in-out 1.4s both,bt-shine 1.1s ease-in-out 4s infinite;}
+    html:not([data-theme="dark"]) #boot .bt-plate::after{background:linear-gradient(100deg,transparent,rgba(95,95,232,.16),transparent);}
+    #boot .bt-bar{position:relative;width:min(240px,58vw);height:4px;border-radius:99px;background:rgba(128,138,160,.28);overflow:visible;animation:bt-up .6s ease .6s both;}
+    #boot .bt-bar i{display:block;position:relative;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#22d3ee,#34d399);animation:bt-fill 3s cubic-bezier(.1,.7,.2,1) .7s forwards;}
+    #boot .bt-bar i::after{content:"";position:absolute;right:-3px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#34d399;box-shadow:0 0 12px 3px rgba(52,211,153,.7);}
+    #boot.bt-done .bt-bar i{animation:none;width:100%;transition:width .3s ease;}
+    #boot .bt-msg{margin:0;font-size:13px;letter-spacing:.03em;animation:bt-up .6s ease .8s both;}
+    #boot .bt-msg b{display:inline-block;font-weight:700;animation:bt-dot 1.2s ease-in-out infinite;}
+    #boot .bt-msg b:nth-child(2){animation-delay:.18s}#boot .bt-msg b:nth-child(3){animation-delay:.36s}
+    #boot .bt-retry{font-size:13px;color:#5b5bd6;text-decoration:underline;}
+    #boot .bt-retry[hidden]{display:none;}
+    #boot.bt-out .bt-stage{transform:scale(1.1);opacity:0;filter:blur(5px);}
+    @keyframes bt-in{from{opacity:0;transform:translateY(16px) scale(.9);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+    @keyframes bt-wipe{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+    @keyframes bt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    @keyframes bt-ping{0%{opacity:.7;transform:scale(.55)}100%{opacity:0;transform:scale(1.7)}}
+    @keyframes bt-shine{from{left:-45%}to{left:125%}}
+    @keyframes bt-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes bt-fill{from{width:0}to{width:90%}}
+    @keyframes bt-glow{0%,100%{opacity:.7}50%{opacity:1}}
+    @keyframes bt-dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+    @keyframes bt-drift1{to{transform:translate(70px,50px) scale(1.15)}}
+    @keyframes bt-drift2{to{transform:translate(-80px,-40px) scale(1.2)}}
+    @keyframes bt-drift3{to{transform:translate(-40px,70px) scale(.9)}}
+    @media (prefers-reduced-motion:reduce){
+      #boot,#boot .bt-glow,#boot .bt-orb,#boot .bt-ring,#boot .bt-stage,#boot .bt-plate,#boot .bt-logo,#boot .bt-plate::after,#boot .bt-bar,#boot .bt-msg,#boot .bt-msg b{animation:none!important;transition:opacity .2s ease!important;}
+      #boot .bt-ring,#boot .bt-orb{display:none;}
+      #boot .bt-logo{-webkit-mask-image:none;mask-image:none;}
+      #boot.bt-out .bt-stage{transform:none;filter:none;}
+      #boot.bt-out{transform:none;}
+      #boot .bt-plate::after{display:none;}
+      #boot .bt-bar i{animation:none!important;width:60%;}
+    }
+  </style>
+  <script>
+    /* Already shown in this tab? Skip it, so moving around the site never repeats it. */
+    (function () { try { if (sessionStorage.getItem("tenemsa-boot")) document.documentElement.className += " bt-skip"; } catch (e) {} })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tenemsa</title>
 </head>
 
 <body>
+  <div id="boot" role="status" aria-live="polite" aria-label="Loading Tenemsa">
+    <div class="bt-glow"></div>
+    <i class="bt-orb bt-o1"></i><i class="bt-orb bt-o2"></i><i class="bt-orb bt-o3"></i>
+    <div class="bt-stage">
+      <i class="bt-ring"></i><i class="bt-ring bt-r2"></i>
+      <div class="bt-plate"><img class="bt-logo" src="/brand/tenemsa-logo-splash.webp" width="720" height="157" alt="Tenemsa" /></div>
+      <div class="bt-bar"><i></i></div>
+      <p class="bt-msg">Getting your workspace ready<b>.</b><b>.</b><b>.</b></p>
+      <a class="bt-retry" href="" hidden>This is taking longer than usual. Tap to reload.</a>
+    </div>
+  </div>
+  <noscript><style>#boot{display:none}</style><p style="font-family:sans-serif;padding:24px">Tenemsa needs JavaScript to run. Please turn it on and reload.</p></noscript>
+  <script>
+    /* If the app has not started after 15 seconds (a bad connection, a failed download), offer a reload instead of an endless screen. */
+    setTimeout(function () { var r = document.querySelector("#boot .bt-retry"); if (r && document.getElementById("boot")) r.hidden = false; }, 15000);
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

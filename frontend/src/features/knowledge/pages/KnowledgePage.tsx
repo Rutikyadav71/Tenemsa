@@ -1,3 +1,7 @@
+/**
+ * Knowledge base management page for adding policy documents (file upload or pasted text), choosing whether all staff or management only can see each one, re-indexing and deleting.
+ * Indexing runs in the background, so the list keeps refreshing while any document is still processing.
+ */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LuFilePlus2, LuLibrary, LuRefreshCw, LuTrash2, LuUpload } from "react-icons/lu";
 import { aiErrorMessage } from "../../ai/services/aiService";

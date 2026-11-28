@@ -1,107 +1,96 @@
 # Tenemsa
 
-**Tenemsa** is a multi-tenant, AI-augmented business operating system — HR, attendance, leave management, projects and sprints, meetings, documents, a company knowledge base, real-time chat and "Tenemsa AI" assistants — that many companies can run side by side with fully separated data.
+**Tenemsa** is a multi-tenant business operating system for growing companies: people, attendance, leave, payroll, projects, hiring, helpdesk, chat and AI assistants in one secure workspace. Many companies run side by side with fully separated data.
 
-It started as a single-company Employee Management System and has been rebuilt, phase by phase, into a multi-tenant SaaS: tenant isolation, a role and permission model, hardened authentication, an AI layer, and a complete redesigned interface.
+**Version 1.0.0** (release candidate) · see [CHANGELOG.md](CHANGELOG.md) and the [release guide](docs/release.md).
 
-> **Status:** Phases 0–9 are complete (the platform, security, projects, AI, knowledge base, documents, analytics and the full UI/UX redesign). The leave-prediction service is parked. See [`docs/roadmap.md`](docs/roadmap.md) for the full history and ideas for what comes next.
+![System context](docs/diagrams/01-system-context.png)
 
-### What it does today
+## What it does
 
-- **Workspaces and people:** company registration, invitations, per-company email, roles (Owner, Admin, HR, Manager, Employee, Intern) with fine-grained permissions, audit log.
-- **Sign-in and security:** short-lived access tokens, rotating refresh tokens, email verification, password reset, Google sign-in, change password, signed-in devices, rate limiting.
-- **HR:** attendance, leave requests with manager/HR decisions, notifications (in-app and email), teams, documents with visibility rules.
-- **Work:** projects, issues, kanban board, backlog, sprints with carry-over, comments.
-- **Tenemsa AI (off unless a key is configured):** meeting summaries to tasks, task generator, message writer, project reports, HR assistant, knowledge-base questions with saved private chats, usage and cost page, per-company switch.
-- **Collaboration:** real-time chat with files, insights/analytics dashboards.
-- **Interface:** one responsive shell for every role, light and dark themes, command palette, accessibility-checked.
+| Area | Highlights |
+|---|---|
+| **Workspaces and security** | Company registration, invitations, six roles with fine-grained permissions, audit log, hardened sign-in (one-time codes, lockout, rotating tokens, device list), Google / GitHub / Microsoft sign-in |
+| **People and time** | Employees, teams, departments and org chart, onboarding checklists, attendance, leave types and balances, holidays, timesheets, performance reviews |
+| **Work** | Projects with kanban, backlog and sprints, project member roles, meetings with Zoom / Google Meet / Teams links, real-time chat, documents |
+| **Hiring** | Openings, candidate pipeline, CV upload, interviews with scorecards, public careers page per company, **Tenemsa Jobs** board with search, pay, remote/hybrid, saved jobs, email alerts and Google job data |
+| **Support and money** | Helpdesk and asset register, India payroll (PF, ESI, professional tax, TDS), plans and billing with Razorpay or Stripe |
+| **Insight** | Analytics, HR reports, CSV and company export |
+| **Tenemsa AI** | Meeting summaries, task generator, message writer, project reports, HR assistant, knowledge-base chat, approve-first agent for tickets and candidates. Off until a key is configured; limits and a company switch included |
 
----
-
-## Repository structure
-
-This is a monorepo with three independently deployable components:
+## Repository layout
 
 ```
 Tenemsa/
-├── backend/       Spring Boot 3 / Java 21 REST + WebSocket API
-├── frontend/      React 19 + TypeScript + Vite SPA
-├── platform-console/  Separate hidden admin app for the two system administrators (see docs/platform-admin.md)
-├── ml-service/    Flask microservice — leave-approval prediction model
-└── docs/          Architecture, API reference, schema, deployment, roadmap
+├── backend/           Spring Boot 3.5 / Java 21: REST + WebSocket API, Flyway migrations, tests
+├── frontend/          React 19 + TypeScript + Vite: the website and the workspace app
+├── platform-console/  Small separate admin app for the two platform administrators
+├── ml-service/        Flask leave-prediction service (parked, optional)
+├── docs/              Architecture (with diagrams), API, database, deployment, feature guides
+├── docker-compose.yml Run database + backend + frontend together
+├── CHANGELOG.md       Release notes
+└── PHASE-*-COMMITS.md Commit-by-commit notes written while each phase was built
 ```
-
-Each has its own `README.md` with component-specific setup instructions. This file covers the project as a whole.
+Each folder has its own README with setup details.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway, PostgreSQL (or MySQL) |
-| Frontend | React 19, TypeScript, Vite, Recharts, STOMP/SockJS |
-| ML service | Python, Flask, scikit-learn |
-| Auth | JWT access tokens, rotating refresh tokens, BCrypt, Google OAuth2 |
-| AI | Pluggable provider behind one gateway, RAG on PostgreSQL/pgvector |
-| Real-time | WebSocket (STOMP) for chat and live notifications |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway, PostgreSQL 14+ (MySQL also supported) |
+| Frontend | React 19, TypeScript, Vite, React Router, Recharts, STOMP/SockJS |
+| Auth | JWT access tokens, rotating refresh tokens, BCrypt, OAuth2 |
+| AI | One gateway, swappable provider, versioned prompts, RAG on pgvector |
+| Payments | Razorpay and Stripe behind one interface |
+| Real time | WebSocket (STOMP) for chat and notifications |
 
-See [`docs/architecture.md`](docs/architecture.md) for how these fit together, and [`docs/database.md`](docs/database.md) for the schema.
+## Quick start (local)
 
-## Quick start (local development)
+You need Java 21, Node 20+, and an empty PostgreSQL database.
 
-You'll run three processes: a database (PostgreSQL by default, MySQL also supported), the backend, and the frontend. The ML service is parked and not needed.
-
-### 1. Database
-Create an empty PostgreSQL database (14+; hosted free tiers work too). To use MySQL instead, set `SPRING_PROFILES_ACTIVE=mysql` in `backend/.env`. The tables are created by Flyway on first start.
-
-### 2. Backend
 ```bash
+# 1. Backend
 cd backend
-cp .env.example .env   # fill in DB credentials, generate a JWT_SECRET (see below)
-./mvnw spring-boot:run
-```
-Generate a real secret rather than leaving `JWT_SECRET` blank:
-```bash
-openssl rand -base64 64
-```
-The backend fails to start without one — that's intentional, not a bug.
+cp .env.example .env            # fill in database settings, generate a secret:  openssl rand -base64 64  -> JWT_SECRET
+./mvnw spring-boot:run          # Flyway creates the tables on first start; it refuses to start without JWT_SECRET (on purpose)
 
-Flyway creates and upgrades the schema on startup. The old `migration-phase*.sql` files are only for databases that predate Phase 4 and can be ignored on a new database.
-
-**Want lots of test data?** One extra command fills the database with many demo companies and everything in them — see [`docs/seed-data.md`](docs/seed-data.md):
-```bash
-./mvnw spring-boot:run "-Dspring-boot.run.arguments=--tenemsa.seed.enabled=true"
-```
-Then sign in as `owner@demo-001.test` with password `Demo@1234`.
-
-### 3. Frontend
-```bash
+# 2. Website (new terminal)
 cd frontend
-cp .env.example .env   # defaults to http://localhost:8080, matching the backend above
+cp .env.example .env            # points at http://localhost:8080
 npm install
 npm run dev
 ```
+Open the address Vite prints. To use MySQL set `SPRING_PROFILES_ACTIVE=mysql`. To fill the database with demo companies run the backend with `--tenemsa.seed.enabled=true` (see [docs/seed-data.md](docs/seed-data.md); never in production).
 
-### 4. ML service (parked, optional)
+Everything in Docker: `docker compose up --build` (see [docs/deployment.md](docs/deployment.md)).
+
+## Tests and checks
+
 ```bash
-cd ml-service
-pip install -r requirements.txt
-python app.py
+cd backend  && ./mvnw test                 # 265 tests on in-memory H2
+cd frontend && npm run lint && npm run build
 ```
-Runs on port 5000 by default, which is what the backend's leave-prediction endpoints expect.
 
-Full details, including Docker and free-tier deployment options, are in [`docs/deployment.md`](docs/deployment.md).
+## Where to read next
 
-## Documentation
+| I want to... | Read |
+|---|---|
+| understand the whole system | [docs/architecture.md](docs/architecture.md) (12 diagrams) |
+| see every document | [docs/README.md](docs/README.md) |
+| deploy to production | [docs/deployment.md](docs/deployment.md) and [docs/release.md](docs/release.md) |
+| call the API | [docs/api.md](docs/api.md) |
+| understand the tables | [docs/database.md](docs/database.md) |
+| know who can do what | [docs/rbac-design.md](docs/rbac-design.md) |
+| see what is built and what is next | [docs/roadmap.md](docs/roadmap.md) |
 
-- [`docs/architecture.md`](docs/architecture.md) — system design, request flow, multi-tenancy model
-- [`docs/api.md`](docs/api.md) — REST API reference by controller
-- [`docs/database.md`](docs/database.md) — schema, relationships, migration strategy
-- [`docs/deployment.md`](docs/deployment.md) — environment variables, hosting options, AI setup
-- [`docs/frontend.md`](docs/frontend.md) — design system, shell, page conventions
-- [`docs/rbac-design.md`](docs/rbac-design.md) — roles and permissions
-- [`docs/seed-data.md`](docs/seed-data.md) — demo data for large-scale testing, accounts and checklist
-- [`docs/roadmap.md`](docs/roadmap.md) — phase-by-phase plan and current progress
+## Contributing
+
+- A new feature gets its own package (backend) and its own `features/<name>` folder (frontend), with a short doc in `docs/`. Rules are in [docs/architecture.md](docs/architecture.md).
+- Every table that belongs to a company has `company_id`, and every query filters by it.
+- Database changes are new Flyway files for both PostgreSQL and MySQL, never edits to old ones.
+- Messages shown to users are written for people; never show raw server text.
+- Add or update a test with every behaviour change.
 
 ## License
 
-Not yet licensed for public reuse. Add a `LICENSE` file (MIT is a common default for portfolio/open-source projects) before treating this as open source in practice.
+Not yet licensed for public reuse. Add a `LICENSE` file before sharing the code publicly.

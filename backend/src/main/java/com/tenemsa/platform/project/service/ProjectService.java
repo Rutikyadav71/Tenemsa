@@ -13,7 +13,12 @@ import com.tenemsa.platform.project.dto.ProjectUpdateRequest;
 import com.tenemsa.platform.project.issue.model.IssueStatus;
 import com.tenemsa.platform.project.issue.repository.IssueCommentRepository;
 import com.tenemsa.platform.project.issue.repository.IssueRepository;
+import com.tenemsa.platform.notification.service.NotificationService;
 import com.tenemsa.platform.project.model.Project;
+import com.tenemsa.platform.project.model.ProjectMember;
+import com.tenemsa.platform.project.repository.ProjectMemberRepository;
+import org.springframework.security.access.AccessDeniedException;
+import java.util.*;
 import com.tenemsa.platform.project.model.ProjectStatus;
 import com.tenemsa.platform.project.repository.ProjectRepository;
 import com.tenemsa.platform.project.sprint.repository.SprintRepository;
@@ -41,18 +46,115 @@ public class ProjectService {
     @Autowired private EmployeeNameLookup names;
     @Autowired private AuthContext authContext;
     @Autowired private AuditService auditService;
+    @Autowired private ProjectMemberRepository memberRepository;
+    @Autowired private NotificationService notificationService;
+
+    public static final List<String> ROLES = List.of("LEAD", "MEMBER", "VIEWER");
 
     private Long cid() { return authContext.currentCompanyId(); }
 
     /** The project, or a 404 when it does not exist in the caller's company. */
     public Project require(Long id) {
-        return projectRepository.findByIdAndCompanyId(id, cid())
+        Project p = projectRepository.findByIdAndCompanyId(id, cid())
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found."));
+        // A members-only project does not exist for people outside it (404, not 403, so it does not reveal itself).
+        if (p.isMembersOnly() && !seesAll() && roleOf(p, myEmpId()) == null) throw new ResourceNotFoundException("Project not found.");
+        return p;
+    }
+
+    // ---- who may do what inside a project ------------------------------------------------
+
+    private boolean seesAll() { return authContext.hasAuthority("company:manage"); }
+
+    private Integer myEmpId() {
+        return userRepository.findByEmailAndCompanyId(authContext.currentEmail(), cid()).map(User::getEmpId).orElse(null);
+    }
+
+    /** The person's role in the project, or null. The project's named lead counts as LEAD even without a member row. */
+    private String roleOf(Project p, Integer emp) {
+        if (emp == null) return null;
+        Optional<ProjectMember> m = memberRepository.findByCompanyIdAndProjectIdAndEmpId(cid(), p.getId(), emp);
+        if (m.isPresent()) return m.get().getRole();
+        return emp.equals(p.getLeadEmpId()) ? "LEAD" : null;
+    }
+
+    /** Viewers can read a project but not change anything in it. */
+    public void requireNotViewer(Project p) {
+        if ("VIEWER".equals(roleOf(p, myEmpId()))) throw new AccessDeniedException("You have view-only access to this project.");
+    }
+
+    private boolean canManageMembers(Project p) {
+        return seesAll() || authContext.hasAuthority("project:manage") || "LEAD".equals(roleOf(p, myEmpId()));
+    }
+
+    private void requireManager(Project p) {
+        if (!canManageMembers(p)) throw new AccessDeniedException("Only a project lead or a manager can change who is in this project.");
+    }
+
+    public Map<String, Object> members(Long id) {
+        Project p = require(id);
+        List<ProjectMember> rows = memberRepository.findByCompanyIdAndProjectIdOrderByIdAsc(cid(), p.getId());
+        List<Integer> ids = new ArrayList<>(rows.stream().map(ProjectMember::getEmpId).toList());
+        boolean implicitLead = p.getLeadEmpId() != null && rows.stream().noneMatch(r -> r.getEmpId().equals(p.getLeadEmpId()));
+        if (implicitLead) ids.add(p.getLeadEmpId());
+        Map<Integer, String> nm = names.namesFor(cid(), ids);
+        List<Map<String, Object>> list = new ArrayList<>();
+        if (implicitLead) list.add(Map.of("empId", p.getLeadEmpId(), "name", nm.getOrDefault(p.getLeadEmpId(), "Employee " + p.getLeadEmpId()), "role", "LEAD", "implicit", true));
+        for (ProjectMember m : rows) list.add(Map.of("empId", m.getEmpId(), "name", nm.getOrDefault(m.getEmpId(), "Former member"), "role", m.getRole(), "implicit", false));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("membersOnly", p.isMembersOnly()); out.put("myRole", roleOf(p, myEmpId())); out.put("canManage", canManageMembers(p)); out.put("members", list);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> setMember(Long id, Integer empId, String role) {
+        Project p = require(id);
+        requireManager(p);
+        String r = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        if (!ROLES.contains(r)) throw new IllegalArgumentException("Choose a role: lead, member or viewer.");
+        if (empId == null) throw new IllegalArgumentException("Choose a person.");
+        names.requireExistsIfGiven(cid(), empId, "Employee");
+        Optional<ProjectMember> existing = memberRepository.findByCompanyIdAndProjectIdAndEmpId(cid(), p.getId(), empId);
+        ProjectMember m = existing.orElseGet(ProjectMember::new);
+        m.setCompanyId(cid()); m.setProjectId(p.getId()); m.setEmpId(empId); m.setRole(r);
+        if (existing.isEmpty()) m.setAddedByEmpId(myEmpId());
+        memberRepository.save(m);
+        if (existing.isEmpty()) {
+            try { notificationService.sendInAppOnly(cid(), List.of(empId), "PROJECT", "You were added to project " + p.getProjectKey() + " as " + r.toLowerCase(Locale.ROOT) + "."); } catch (RuntimeException ignored) { /* the change matters more than the notice */ }
+        }
+        auditService.recordCurrent(AuditAction.PROJECT_UPDATED, "PROJECT", String.valueOf(p.getId()), "Set employee " + empId + " as " + r + " in " + p.getProjectKey());
+        return members(id);
+    }
+
+    @Transactional
+    public Map<String, Object> removeMember(Long id, Integer empId) {
+        Project p = require(id);
+        requireManager(p);
+        memberRepository.findByCompanyIdAndProjectIdAndEmpId(cid(), p.getId(), empId).ifPresent(memberRepository::delete);
+        auditService.recordCurrent(AuditAction.PROJECT_UPDATED, "PROJECT", String.valueOf(p.getId()), "Removed employee " + empId + " from " + p.getProjectKey());
+        if (p.isMembersOnly() && !seesAll() && roleOf(p, myEmpId()) == null) return Map.of("membersOnly", true, "myRole", "", "canManage", false, "members", List.of());   // removed yourself
+        return members(id);
+    }
+
+    /** Turn "members only" on or off. A manager who is not yet a member is made a LEAD so they do not lock themselves out. */
+    @Transactional
+    public Map<String, Object> setAccess(Long id, boolean membersOnly) {
+        Project p = require(id);
+        requireManager(p);
+        if (membersOnly && !seesAll() && roleOf(p, myEmpId()) == null && myEmpId() != null) {
+            ProjectMember m = new ProjectMember();
+            m.setCompanyId(cid()); m.setProjectId(p.getId()); m.setEmpId(myEmpId()); m.setRole("LEAD"); m.setAddedByEmpId(myEmpId());
+            memberRepository.save(m);
+        }
+        p.setMembersOnly(membersOnly);
+        projectRepository.save(p);
+        auditService.recordCurrent(AuditAction.PROJECT_UPDATED, "PROJECT", String.valueOf(p.getId()), p.getProjectKey() + (membersOnly ? " is now members only" : " is now open to the whole company"));
+        return members(id);
     }
 
     public List<ProjectResponse> list() {
         Long companyId = cid();
-        List<Project> all = projectRepository.findByCompanyIdOrderByNameAsc(companyId);
+        List<Project> all = visible(projectRepository.findByCompanyIdOrderByNameAsc(companyId));
         Map<Long, long[]> counts = new HashMap<>(); // projectId -> [total, done]
         for (Object[] row : issueRepository.countByProjectAndStatus(companyId)) {
             long[] c = counts.computeIfAbsent((Long) row[0], k -> new long[2]);
@@ -66,6 +168,14 @@ public class ProjectService {
             String lead = p.getLeadEmpId() == null ? null : leadNames.get(p.getLeadEmpId());
             return ProjectResponse.from(p, lead, c[0], c[1]);
         }).toList();
+    }
+
+    private List<Project> visible(List<Project> all) {
+        if (seesAll()) return all;
+        Integer me = myEmpId();
+        Set<Long> mine = new HashSet<>();
+        if (me != null) memberRepository.findByCompanyIdAndEmpId(cid(), me).forEach(m -> mine.add(m.getProjectId()));
+        return all.stream().filter(p -> !p.isMembersOnly() || mine.contains(p.getId()) || (me != null && me.equals(p.getLeadEmpId()))).toList();
     }
 
     /** Everyone in the caller's company who has an employee number, for assignee pickers. */
@@ -138,6 +248,7 @@ public class ProjectService {
         if (p.getStatus() != ProjectStatus.ARCHIVED) {
             throw new IllegalArgumentException("Archive the project first; only archived projects can be deleted.");
         }
+        memberRepository.deleteByCompanyIdAndProjectId(cid(), p.getId());
         commentRepository.deleteAllInProject(cid(), p.getId());
         issueRepository.deleteAllInProject(cid(), p.getId());
         sprintRepository.deleteAllInProject(cid(), p.getId()); // after the issues that point at them

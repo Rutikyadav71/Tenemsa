@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant F as Web app
+  participant A as API
+  participant M as Email
+  U->>F: Workspace, email, password
+  F->>A: POST login (+ human check when needed)
+  A->>A: Check password, lockout, device
+  alt new device or protected account
+    A->>M: Send one-time code
+    A-->>F: Code required
+    U->>F: Enter code
+    F->>A: POST verify code
+  end
+  A-->>F: Access token (15 min) + refresh token (rotating)
+  F->>A: Requests with access token
+  A-->>F: 401 when token expired
+  F->>A: Refresh (one tab at a time)
+  A-->>F: New access + new refresh, old refresh retired
+  U->>F: Sign out or change password
+  F->>A: Revoke
+  A->>A: Old tokens stop working at once

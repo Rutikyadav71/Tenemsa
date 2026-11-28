@@ -18,7 +18,7 @@ openssl rand -base64 64
 ./mvnw spring-boot:run
 ```
 
-Flyway creates the schema on first start (`src/main/resources/db/migration/{postgresql,mysql}`, currently V1–V12). Choose the database with `SPRING_PROFILES_ACTIVE=postgres|mysql`. The `migration-phase*.sql` files are only for databases from before Phase 4.
+Flyway creates the schema on first start (`src/main/resources/db/migration/{postgresql,mysql}`, currently V1–V35). Choose the database with `SPRING_PROFILES_ACTIVE=postgres|mysql`.
 
 ## Demo data
 
@@ -32,11 +32,12 @@ Creates many demo companies with people, attendance, leave, projects, meetings, 
 Package by feature under `src/main/java/com/tenemsa/platform/`:
 
 ```
-auth/  security/  company/  employee/  invitation/  audit/  mail/   identity, tenancy, access
-attendance/  leave/  team/  notification/  document/  chat/         HR and collaboration
-project/ (issue, sprint)  meeting/  analytics/                      work and insight
-ai/ (gateway, prompts, assistants, conversation)  knowledge/        Tenemsa AI
-config/  common/  upload/  seed/                                    wiring and tools
+auth  security  company  employee  invitation  audit  mail  profile        identity, tenancy, access
+attendance  leave  team  org  timetrack  performance  notification        people and time
+project (issue, sprint)  meeting  chat  document  analytics  reports       work and insight
+recruitment (careers: public pages, jobs board, alerts, sitemap)  interviews  helpdesk  payroll
+billing (gateway)  connections  agent  ai  knowledge  announcement  feedback
+platformadmin  config  common  upload  seed                                platform, wiring, tools
 ```
 
 Each feature keeps its own `controller`, `service`, `repository`, `model` and `dto` folders. Layering and multi-tenancy: [`../docs/architecture.md`](../docs/architecture.md).
@@ -47,8 +48,11 @@ Each feature keeps its own `controller`, `service`, `repository`, `model` and `d
 ./mvnw test
 ```
 
-Uses an in-memory H2 database in MySQL mode (Flyway off, schema created from the entities). About 118 tests cover tenant isolation, roles and permissions, sign-in and sessions, leave, notifications, documents, chat attachments, analytics, AI (switch, limits, failures, saved chats) and prompt contracts. The seeder is not loaded in tests.
+Uses an in-memory H2 database in MySQL mode (Flyway off, schema created from the entities). About 265 tests cover tenant isolation, roles and permissions, sign-in and sessions, leave, notifications, documents, chat attachments, analytics, AI (switch, limits, failures, saved chats) and prompt contracts, recruitment and the jobs board, payroll, billing gateways, the agent and project roles. The seeder is not loaded in tests.
 
 ## Platform admin API
 
 Package `platformadmin`, off unless `PLATFORM_ENABLED=true`. See `docs/platform-admin.md`.
+
+## Production notes
+Swagger is off unless `API_DOCS=true`. Use `DDL_AUTO=validate`. Unexpected errors are logged and shown to users as a neutral message (see `common/GlobalExceptionHandler`). Checklist: [`../docs/release.md`](../docs/release.md).

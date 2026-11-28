@@ -14,6 +14,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.Map;
 
+/**
+ * Profile photo upload endpoints for employees and admin-panel accounts.
+ * Each call is permission-checked so a user can only change their own photo unless they hold the update permission; the company comes from the JWT.
+ */
 @RestController
 @RequestMapping("/api/upload")
 public class UploadController {

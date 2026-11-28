@@ -90,9 +90,9 @@ public class BillingNotifier {
     /** @return true if this is the first time this alert was recorded. */
     private boolean record(Long companyId, int threshold, String period) {
         String id = "alert:" + threshold + ":" + companyId + ":" + period;
-        if (events.existsByRazorpayEventId(id)) return false;
+        if (events.existsByGatewayEventId(id)) return false;
         BillingEvent e = new BillingEvent();
-        e.setCompanyId(companyId); e.setRazorpayEventId(id); e.setEventType("alert." + threshold); e.setStatus("SENT");
+        e.setCompanyId(companyId); e.setGatewayEventId(id); e.setEventType("alert." + threshold); e.setStatus("SENT");
         events.save(e);
         return true;
     }

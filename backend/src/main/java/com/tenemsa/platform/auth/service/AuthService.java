@@ -36,6 +36,10 @@ public class AuthService {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private AuditService auditService;
     @Autowired private com.tenemsa.platform.company.service.CompanyAccessGuard companyGuard;
+    @Autowired private LoginThrottle loginThrottle;
+    @Autowired private com.tenemsa.platform.security.AccessTokenRevocations accessRevocations;
+
+    private void revokeAccess(User u) { accessRevocations.revokeAllFor(u.getCompany().getId(), u.getEmail()); }
 
     // RBAC phase 3: ADMIN added as its own role (was previously conflated
     // with OWNER) — without it here, a newly created Admin account would be
@@ -72,12 +76,42 @@ public class AuthService {
         return resp;
     }
 
+    /** Runs the same checks as sign-in does after the password: workspace active, account not frozen. */
+    public void assertCanSignIn(User user) {
+        companyGuard.assertActive(user.getCompany().getId());
+        if (user.isFrozen()) {
+            throw new RuntimeException("ACCOUNT_FROZEN: Your account has been frozen. Contact your administrator.");
+        }
+    }
+
     /** Throws when the user's company is frozen or closed by the platform (used by Google sign-in too). */
     public void assertWorkspaceActive(User user) {
         companyGuard.assertActive(user.getCompany().getId());
     }
 
     public User login(LoginRequest request) {
+        return login(request, "");
+    }
+
+    /** Password check with lockout: repeated wrong passwords for one email lock sign-in for a while (see LoginThrottle). */
+    public User login(LoginRequest request, String ip) {
+        String lockKey = request.getEmail() == null ? "" : request.getEmail().trim();
+        loginThrottle.assertOpen(lockKey, ip);
+        try {
+            User user = checkPassword(request);
+            loginThrottle.recordSuccess(lockKey, ip);
+            return user;
+        } catch (TooManyAttemptsException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            String msg = e.getMessage() == null ? "" : e.getMessage();
+            // A frozen or suspended account has the right password; only wrong credentials count towards the lock.
+            if (!msg.startsWith("ACCOUNT_FROZEN") && !msg.contains("WORKSPACE_SUSPENDED")) loginThrottle.recordFailure(lockKey, ip);
+            throw e;
+        }
+    }
+
+    private User checkPassword(LoginRequest request) {
         String email = request.getEmail() == null ? "" : request.getEmail().trim();
         String workspace = request.getWorkspace() == null ? "" : request.getWorkspace().trim();
 
@@ -131,7 +165,11 @@ public class AuthService {
     // implicit boundary has to become an explicit check here instead, or any
     // employee could authenticate through the admin endpoint.
     public User adminLogin(LoginRequest request) {
-        User user = login(request);
+        return adminLogin(request, "");
+    }
+
+    public User adminLogin(LoginRequest request, String ip) {
+        User user = login(request, ip);
         if (!ADMIN_EQUIVALENT_ROLES.contains(user.getRole())) {
             throw new RuntimeException("Not an admin account");
         }
@@ -195,6 +233,7 @@ public class AuthService {
 
     public void logoutAllDevices(Long userId) {
         tokenService.revokeAllRefreshTokensForUser(userId);
+        userRepository.findById(userId).ifPresent(this::revokeAccess);
     }
 
     /** Signed-in user changes their own password. Other devices are signed out; the one named by keepRawRefreshToken stays. */
@@ -210,6 +249,7 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
         tokenService.revokeAllExcept(user.getId(), keepRawRefreshToken);
+        revokeAccess(user); // the current browser renews silently with its refresh token
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getName(), user.getCompany().getName());
         auditService.record(user.getCompany().getId(), user.getId(), user.getName(),
                 AuditAction.PASSWORD_CHANGED, "USER", String.valueOf(user.getId()), "Password changed from settings");
@@ -295,6 +335,7 @@ public class AuthService {
         // otherwise a leaked/stolen refresh token would survive the very
         // password change meant to lock the attacker out.
         tokenService.revokeAllRefreshTokensForUser(user.getId());
+        revokeAccess(user);
         auditService.record(user.getCompany().getId(), user.getId(), user.getName(),
                 AuditAction.PASSWORD_RESET, "USER", String.valueOf(user.getId()), "Password reset via email link");
     }

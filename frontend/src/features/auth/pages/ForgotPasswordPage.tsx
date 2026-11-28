@@ -1,3 +1,4 @@
+/** Public "forgot password" page (POST /api/auth/forgot-password). The optional workspace field narrows the reset when one email exists in several companies; the same success message is shown whether or not the email exists. */
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { LuMailCheck } from "react-icons/lu";
@@ -7,6 +8,7 @@ import * as v from "../../../shared/lib/validators";
 import { Alert, Button, Field, Input } from "../../../shared/ui";
 import { getRememberedWorkspace } from "../../company/services/companyService";
 import AuthLayout from "../components/AuthLayout";
+import Captcha, { type CaptchaProof } from "../components/Captcha";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -16,6 +18,9 @@ export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [proof, setProof] = useState<CaptchaProof | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [captchaError, setCaptchaError] = useState("");
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -23,12 +28,15 @@ export default function ForgotPasswordPage() {
     const err = v.email(email);
     setEmailError(err);
     if (err) return;
+    if (!proof) { setCaptchaError("Complete the human check first."); return; }
+    setCaptchaError("");
     setLoading(true);
     try {
       // The backend answers identically whether or not the email exists, so this always shows the same success state.
-      await axiosInstance.post("/api/auth/forgot-password", { email: email.trim(), workspace: workspace.trim() || undefined });
+      await axiosInstance.post("/api/auth/forgot-password", { email: email.trim(), workspace: workspace.trim() || undefined, captcha: proof });
       setSubmitted(true);
     } catch (e2) {
+      setCaptchaKey(k => k + 1);
       setError(errorMessage(e2));
     } finally { setLoading(false); }
   };
@@ -51,6 +59,7 @@ export default function ForgotPasswordPage() {
           <Field label="Workspace address" hint="Only needed if you use the same email in more than one workspace.">
             <Input value={workspace} onChange={e => setWorkspace(e.target.value)} placeholder="your-company" />
           </Field>
+          <Captcha onChange={p => { setProof(p); if (p) setCaptchaError(""); }} resetKey={captchaKey} error={captchaError} />
           <Button type="submit" variant="primary" block loading={loading}>{loading ? "Sending…" : "Send reset link"}</Button>
           <div className="au-switch" style={{ marginTop: 0 }}><Link className="au-link" to="/auth/employee">Back to sign in</Link></div>
         </form>

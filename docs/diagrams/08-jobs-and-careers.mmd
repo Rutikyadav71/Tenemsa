@@ -1,0 +1,23 @@
+flowchart TB
+  hr["Company HR<br/>Recruitment page"]
+  open["Job opening<br/>Open, work mode, pay"]
+  sw{"Listed on<br/>Tenemsa Jobs?"}
+  cp["Company careers page<br/>/careers/company"]
+  board["Jobs board<br/>/jobs, /jobs/id, /companies"]
+  seeker["Job seeker"]
+  apply["Apply with CV<br/>(no account)"]
+  pipe["Candidate pipeline<br/>stages, interviews, scorecards"]
+  alert["Email job alert<br/>confirm, daily or weekly,<br/>unsubscribe"]
+  seo["Sitemap + job data<br/>for Google"]
+  hr --> open
+  open --> cp
+  open --> sw
+  sw -->|yes| board
+  seeker --> board
+  seeker --> cp
+  board --> apply
+  cp --> apply
+  apply --> pipe
+  hr --> pipe
+  board --> alert
+  board --> seo

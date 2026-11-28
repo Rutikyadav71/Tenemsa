@@ -3,7 +3,7 @@ package com.tenemsa.platform.connections.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/** One person's sign-in to one outside app. The tokens are encrypted; nothing here is ever sent to a browser. */
+/** One person's (or, with user_id 0, the whole company's) sign-in to one outside app. The tokens are encrypted; nothing here is ever sent to a browser. */
 @Entity
 @Table(name = "connections", uniqueConstraints = @UniqueConstraint(name = "uq_connections", columnNames = {"company_id", "user_id", "provider"}))
 public class Connection {
@@ -18,6 +18,8 @@ public class Connection {
     @Column(length = 500) private String scopes;
     /** ACTIVE, or NEEDS_RECONNECT when the app no longer accepts the saved sign-in. */
     @Column(nullable = false, length = 20) private String status = "ACTIVE";
+    /** For a company-level connection (user_id = 0): the admin whose sign-in it is. Null for personal ones. */
+    @Column(name = "connected_by_user_id") private Long connectedByUserId;
     @Column(name = "created_at", nullable = false) private LocalDateTime createdAt = LocalDateTime.now();
     @Column(name = "last_used_at") private LocalDateTime lastUsedAt;
 
@@ -31,6 +33,7 @@ public class Connection {
     public LocalDateTime getExpiresAt() { return expiresAt; } public void setExpiresAt(LocalDateTime v) { expiresAt = v; }
     public String getScopes() { return scopes; } public void setScopes(String v) { scopes = v; }
     public String getStatus() { return status; } public void setStatus(String v) { status = v; }
+    public Long getConnectedByUserId() { return connectedByUserId; } public void setConnectedByUserId(Long v) { connectedByUserId = v; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getLastUsedAt() { return lastUsedAt; } public void setLastUsedAt(LocalDateTime v) { lastUsedAt = v; }
 }

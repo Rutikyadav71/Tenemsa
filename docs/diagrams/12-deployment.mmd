@@ -1,0 +1,17 @@
+flowchart LR
+  dev["Developer<br/>git push"]
+  repo["GitHub"]
+  ci["Build and test<br/>mvn test, npm build"]
+  img["Docker images<br/>backend, frontend, console"]
+  subgraph prod["Production host"]
+    lb["HTTPS / reverse proxy"]
+    web["frontend (nginx)"]
+    be["backend"]
+    db[("Database<br/>daily backups")]
+  end
+  env["Secrets and settings<br/>environment variables"]
+  dev --> repo --> ci --> img --> lb
+  lb --> web
+  lb --> be
+  be --> db
+  env --> be

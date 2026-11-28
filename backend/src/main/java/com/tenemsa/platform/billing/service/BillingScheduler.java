@@ -28,9 +28,9 @@ public class BillingScheduler {
     public void reconcile() {
         try {
             int n = billing.reconcile();
-            if (n > 0) log.info("Corrected {} subscription(s) from Razorpay's records.", n);
+            if (n > 0) log.info("Corrected {} subscription(s) from the payment gateway's records.", n);
         } catch (Exception e) {
-            log.warn("The Razorpay reconcile failed: {}", e.toString());
+            log.warn("The payment reconcile failed: {}", e.toString());
         }
     }
 

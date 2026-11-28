@@ -1,3 +1,7 @@
+/**
+ * Sign-in for platform system administrators. Two-factor is mandatory: a first sign-in shows the authenticator setup and confirms a code,
+ * and every later sign-in asks for a code after the password.
+ */
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, errText, setToken } from "../api/client";

@@ -55,6 +55,7 @@ public class SprintService {
 
     private Project requireEditableProject(Long projectId) {
         Project p = projectService.require(projectId);
+        projectService.requireNotViewer(p);
         if (p.getStatus() == ProjectStatus.ARCHIVED) {
             throw new IllegalArgumentException("This project is archived and read-only.");
         }

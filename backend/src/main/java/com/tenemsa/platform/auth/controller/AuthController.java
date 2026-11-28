@@ -12,6 +12,13 @@ import com.tenemsa.platform.auth.dto.RefreshRequest;
 import com.tenemsa.platform.auth.dto.ResendVerificationRequest;
 import com.tenemsa.platform.auth.dto.ResetPasswordRequest;
 import com.tenemsa.platform.auth.dto.VerifyEmailRequest;
+import com.tenemsa.platform.auth.dto.TwoFactorRequest;
+import com.tenemsa.platform.auth.model.AuthChallenge;
+import com.tenemsa.platform.auth.service.AuthChallengeService;
+import com.tenemsa.platform.auth.service.ChallengeException;
+import com.tenemsa.platform.auth.service.TooManyAttemptsException;
+import com.tenemsa.platform.security.ClientIp;
+import com.tenemsa.platform.security.captcha.CaptchaService;
 import com.tenemsa.platform.auth.service.AuthService;
 import com.tenemsa.platform.employee.model.User;
 import com.tenemsa.platform.employee.repository.UserRepository;
@@ -25,6 +32,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+/**
+ * Sign-in and session endpoints: login (with captcha and an optional emailed code step), token refresh, logout, sessions,
+ * password change and reset, and email verification. Tokens are issued by AuthService; this class only handles the HTTP side and audit records.
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -34,18 +45,51 @@ public class AuthController {
     @Autowired private AuthContext authContext;
     @Autowired private AuditService auditService;
     @Autowired private TokenService tokenService;
+    @Autowired private AuthChallengeService challenges;
+    @Autowired private CaptchaService captcha;
+    @Autowired private ClientIp clientIp;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String ip = clientIp.of(httpRequest);
+        captcha.require(request.getCaptcha(), ip);
         try {
-            User user = authService.login(request);
+            User user = authService.login(request, ip);
+            if (challenges.isEnabled()) {
+                // Right password: now prove the mailbox too. No tokens are issued until the code is entered.
+                return ResponseEntity.ok(challenges.beginLogin(user, request.isRememberMe(), deviceLabel(httpRequest), ip));
+            }
             AuthResponse resp = authService.issueAuthResponse(user, request.isRememberMe(), deviceLabel(httpRequest));
             auditService.record(user.getCompany().getId(), user.getId(), user.getName(),
                     AuditAction.LOGIN_SUCCESS, "USER", String.valueOf(user.getId()), "Signed in with password");
             return ResponseEntity.ok(resp);
+        } catch (TooManyAttemptsException e) {
+            throw e;
         } catch (RuntimeException e) {
             return errorResponse(e);
         }
+    }
+
+    /** Second step of sign-in: the emailed code. Only now are the tokens issued. */
+    @PostMapping("/2fa/verify")
+    public ResponseEntity<?> verifyTwoFactor(@Valid @RequestBody TwoFactorRequest request, HttpServletRequest httpRequest) {
+        AuthChallenge c = challenges.verify(request.getChallengeId(), request.getCode(), AuthChallenge.Purpose.LOGIN);
+        User user = userRepository.findByIdAndCompanyId(c.getUserId(), c.getCompanyId())
+                .orElseThrow(() -> new ChallengeException("This sign-in has expired. Please start again."));
+        try {
+            authService.assertCanSignIn(user);
+        } catch (RuntimeException e) {
+            return errorResponse(e);
+        }
+        AuthResponse resp = authService.issueAuthResponse(user, c.isRememberMe(), c.getDeviceLabel());
+        auditService.record(user.getCompany().getId(), user.getId(), user.getName(),
+                AuditAction.LOGIN_SUCCESS, "USER", String.valueOf(user.getId()), "Signed in with password and email code");
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/2fa/resend")
+    public ResponseEntity<?> resendTwoFactor(@Valid @RequestBody TwoFactorRequest request) {
+        return ResponseEntity.ok(challenges.resend(request.getChallengeId()));
     }
 
     // Exchanges a valid refresh token for a new access token + rotated
@@ -115,7 +159,8 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest httpRequest) {
+        captcha.require(request.getCaptcha(), clientIp.of(httpRequest));
         authService.requestPasswordReset(request.getEmail(), request.getWorkspace());
         // Same response regardless of whether the email exists — see
         // AuthService.requestPasswordReset for why.
@@ -143,7 +188,8 @@ public class AuthController {
     }
 
     @PostMapping("/resend-verification")
-    public ResponseEntity<?> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+    public ResponseEntity<?> resendVerification(@Valid @RequestBody ResendVerificationRequest request, HttpServletRequest httpRequest) {
+        captcha.require(request.getCaptcha(), clientIp.of(httpRequest));
         authService.resendVerificationEmail(request.getEmail(), request.getWorkspace());
         return ResponseEntity.ok(Map.of("message", "If that account needs verification, a new link has been sent."));
     }

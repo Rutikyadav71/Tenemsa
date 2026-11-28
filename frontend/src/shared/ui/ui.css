@@ -3,20 +3,38 @@
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
 /* Buttons */
-.tn-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; font:500 13.5px/1 'DM Sans Variable','DM Sans',sans-serif; padding:0 16px; height:38px; border-radius:var(--radius-sm); border:1px solid transparent; cursor:pointer; transition:background var(--transition), border-color var(--transition), box-shadow var(--transition), transform .06s; white-space:nowrap; text-decoration:none; }
-.tn-btn:active:not(:disabled) { transform:translateY(1px); }
+/* ---- Buttons: one system for every button in the app. Lift on hover, press on click, light sweep on primary. Works in light and dark because it only uses theme tokens. ---- */
+.tn-btn { position:relative; overflow:hidden; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; gap:8px; font:500 13.5px/1 'DM Sans Variable','DM Sans',sans-serif; padding:0 16px; height:38px; border-radius:var(--radius-sm); border:1px solid transparent; cursor:pointer; transition:background var(--transition), border-color var(--transition), color var(--transition), box-shadow .22s ease, transform .18s cubic-bezier(.3,1.4,.5,1); white-space:nowrap; text-decoration:none; -webkit-tap-highlight-color:transparent; }
+.tn-btn svg { flex:none; transition:transform .22s cubic-bezier(.3,1.4,.5,1); }
+.tn-btn:hover:not(:disabled):not([aria-disabled="true"]) { transform:translateY(-1px); }
+.tn-btn:hover:not(:disabled) svg { transform:scale(1.12); }
+.tn-btn:active:not(:disabled) { transform:translateY(0) scale(.97); transition-duration:.07s; }
 .tn-btn:disabled, .tn-btn[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
 .tn-btn-sm { height:32px; padding:0 12px; font-size:12.5px; }
 .tn-btn-lg { height:44px; padding:0 22px; font-size:14.5px; }
 .tn-btn-block { width:100%; }
-.tn-btn-primary { background:var(--accent); color:var(--on-accent); }
-.tn-btn-primary:hover:not(:disabled) { background:var(--accent-strong); }
+.tn-btn-primary { background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--accent)); color:var(--on-accent); box-shadow:0 1px 0 rgba(255,255,255,.18) inset, 0 1px 2px rgba(15,23,42,.18); }
+.tn-btn-primary::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.34) 50%,transparent 70%); transform:translateX(-120%); transition:transform .6s ease; }
+.tn-btn-primary:hover:not(:disabled) { background:linear-gradient(180deg,var(--accent),var(--accent-strong)); box-shadow:0 1px 0 rgba(255,255,255,.2) inset, 0 8px 20px -6px color-mix(in srgb,var(--accent) 70%,transparent); }
+.tn-btn-primary:hover:not(:disabled)::after { transform:translateX(120%); }
 .tn-btn-secondary { background:var(--bg-surface); color:var(--text-1); border-color:var(--border-bright); }
-.tn-btn-secondary:hover:not(:disabled) { background:var(--bg-hover); }
+.tn-btn-secondary:hover:not(:disabled) { background:var(--bg-hover); border-color:color-mix(in srgb,var(--accent) 55%,var(--border-bright)); box-shadow:0 6px 16px -8px color-mix(in srgb,var(--accent) 45%,transparent); }
 .tn-btn-ghost { background:transparent; color:var(--text-2); }
 .tn-btn-ghost:hover:not(:disabled) { background:var(--bg-hover); color:var(--text-1); }
 .tn-btn-danger { background:var(--red-glow); color:var(--red); border-color:color-mix(in srgb, var(--red) 35%, transparent); }
-.tn-btn-danger:hover:not(:disabled) { background:color-mix(in srgb, var(--red) 22%, transparent); }
+.tn-btn-danger:hover:not(:disabled) { background:color-mix(in srgb, var(--red) 22%, transparent); box-shadow:0 6px 16px -8px color-mix(in srgb,var(--red) 60%,transparent); }
+/* Links styled as buttons keep their own text colour in every state (the global a:hover rule must not recolour them). */
+a.tn-btn, a.tn-btn:hover, a.tn-btn:focus, a.tn-btn:visited { text-decoration:none; }
+.tn-btn-primary, a.tn-btn-primary:hover, a.tn-btn-primary:focus, a.tn-btn-primary:visited { color:var(--on-accent); }
+.tn-btn-secondary, a.tn-btn-secondary:hover, a.tn-btn-secondary:focus, a.tn-btn-secondary:visited { color:var(--text-1); }
+.tn-btn-ghost:hover, a.tn-btn-ghost:hover, a.tn-btn-ghost:focus { color:var(--text-1); }
+.tn-btn-danger, a.tn-btn-danger:hover, a.tn-btn-danger:visited { color:var(--red); }
+.tn-btn:focus-visible { outline:none; box-shadow:var(--focus-ring); }
+/* The round camera button on profile photos. */
+.tn-camera { position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--accent); color:var(--on-accent); border:3px solid var(--bg-surface); cursor:pointer; padding:0; box-shadow:0 4px 12px -3px rgba(15,23,42,.45); transition:transform .22s cubic-bezier(.3,1.4,.5,1), background var(--transition), box-shadow .2s; z-index:3; }
+.tn-camera:hover { transform:scale(1.14) rotate(-8deg); background:var(--accent-strong); }
+.tn-camera:active { transform:scale(.94); }
+.tn-camera:focus-visible { outline:none; box-shadow:var(--focus-ring); }
 .tn-btn-icon { width:36px; padding:0; }
 .tn-spinner { width:15px; height:15px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:tn-spin .7s linear infinite; display:inline-block; flex-shrink:0; }
 @keyframes tn-spin { to { transform:rotate(360deg); } }
@@ -213,3 +231,15 @@ select.tn-input option { background:var(--bg-surface); color:var(--text-1); }
 @media (max-width:560px){.tn-pick{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.tn-team{transition:none}.tn-team:hover{transform:none}}
 .tn-card-pad>.tn-card-head:first-child{margin:-20px -20px 14px;}
+
+@media (prefers-reduced-motion:reduce){
+  .tn-btn,.tn-btn svg,.tn-camera,.btn-ems,.btn-icon{transition:background .01s,color .01s,border-color .01s!important;}
+  .tn-btn:hover:not(:disabled),.tn-btn:hover:not(:disabled) svg,.tn-camera:hover{transform:none!important;}
+  .tn-btn-primary::after{display:none;}
+}
+
+.ems-namelink{color:var(--text-1);text-decoration:none;display:block;} .ems-namelink:hover{color:var(--accent-light);text-decoration:underline;}
+
+/* Company logo / default monogram */
+.tn-cologo{display:inline-flex;align-items:center;justify-content:center;flex:none;object-fit:cover;background:var(--bg-surface);box-shadow:0 0 0 1px var(--border);}
+.tn-cologo-mono{color:#fff;font-weight:700;letter-spacing:.02em;font-family:'Outfit Variable','Outfit',sans-serif;box-shadow:none;user-select:none;}

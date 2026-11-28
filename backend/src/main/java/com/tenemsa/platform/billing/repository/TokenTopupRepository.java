@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TokenTopupRepository extends JpaRepository<TokenTopup, Long> {
-    Optional<TokenTopup> findByRazorpayOrderId(String orderId);
+    Optional<TokenTopup> findByGatewayOrderId(String orderId);
 
     @Query("select coalesce(sum(t.tokens), 0) from TokenTopup t where t.companyId = :companyId and t.period = :period and t.status = 'PAID'")
     long paidTokens(@Param("companyId") Long companyId, @Param("period") String period);

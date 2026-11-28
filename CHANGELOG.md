@@ -1,0 +1,29 @@
+# Changelog
+
+Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow [semantic versioning](docs/release.md).
+
+## [1.0.0] - first release
+### Platform
+- Multi-tenant workspaces with separated data, six roles and fine-grained permissions, audit log.
+- Hardened sign-in: short-lived tokens, rotating refresh, one-time codes, lockout, Google/GitHub/Microsoft sign-in, device list.
+- Platform console for the two system administrators: companies, plans, billing gateway switch, feedback inbox.
+### People and time
+- Employees, invitations, teams, departments and org chart, onboarding checklists.
+- Attendance, leave types, holidays and balances, team leave approval, timesheets and workload.
+- Performance: goals, reviews, one-to-ones, peer feedback.
+### Work
+- Projects, issues, kanban, backlog, sprints; project member roles and members-only projects.
+- Meetings with Zoom, Google Meet and Teams links; real-time chat with files; documents with visibility rules.
+### Hiring
+- Openings, candidate pipeline, CV upload, interviews with panels and scorecards, reports.
+- Public careers page per company and the Tenemsa Jobs board (search, filters, pay, remote/hybrid, saved jobs, email alerts, companies directory, Google sitemap and job data).
+- Workflow links: approved leave appears in attendance, optional absence-as-loss-of-pay in payroll, hired candidate -> invitation -> automatic onboarding, planned exits with offboarding checklist, final-month pay and automatic account switch-off.
+### Support, money and insight
+- Helpdesk tickets and asset register; India payroll (PF, ESI, professional tax, TDS, payslips).
+- Plans and billing through Razorpay or Stripe, switchable in the console.
+- Analytics, HR reports, CSV and company export.
+### Tenemsa AI
+- Meeting summaries, task generator, message writer, project reports, HR assistant, knowledge-base chat, ask-my-apps.
+- Approve-first agent for helpdesk tickets and recruitment candidates.
+### Production readiness
+- Interactive API reference off by default; internal error text never shown to users; crash screen; Flyway migrations V1-V35 for PostgreSQL and MySQL; health check; Docker Compose.

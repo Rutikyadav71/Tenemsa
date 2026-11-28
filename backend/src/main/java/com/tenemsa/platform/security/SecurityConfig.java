@@ -13,6 +13,10 @@ import org.springframework.web.cors.*;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Central Spring Security setup: request rules, the JWT filter, OAuth2 sign-in and CORS.
+ * CORS origins come from app.cors.allowed-origins and are the single source of truth, so do not add per-controller CrossOrigin annotations.
+ */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -79,7 +83,14 @@ public class SecurityConfig {
                     "/api/auth/resend-verification",
                     "/api/auth/password-policy",
                     "/api/admin/login",
+                    "/api/auth/captcha",
+                    "/api/auth/2fa/verify",
+                    "/api/auth/2fa/resend",
                     "/api/companies/register",
+                    "/api/companies/register/start",
+                    "/api/companies/register/verify",
+                    "/api/companies/register/resend",
+                    "/api/companies/search",
                     "/api/companies/lookup",
                     "/api/invitations/preview",
                     "/api/invitations/accept",
@@ -91,6 +102,11 @@ public class SecurityConfig {
                     "/api/billing/webhook/**",
                     "/api/connections/callback/**",
                     "/api/public/avatars/**",
+                    "/api/public/careers/**",
+                    "/api/public/jobs/**",
+                    "/api/public/companies/**",
+                    "/sitemap.xml",
+                    "/robots.txt",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**"

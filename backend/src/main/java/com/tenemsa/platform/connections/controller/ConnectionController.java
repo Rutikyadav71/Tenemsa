@@ -42,6 +42,26 @@ public class ConnectionController {
         return Map.of("url", service.authorizeUrl(auth.currentCompanyId(), me(), provider));
     }
 
+    /** Connects an app for the whole company. Owners and admins only; the sign-in is the signed-in admin's own account. */
+    @PreAuthorize("hasAuthority('company:manage')")
+    @PostMapping("/{provider}/authorize-company")
+    public Map<String, String> authorizeCompany(@PathVariable String provider) {
+        return Map.of("url", service.authorizeUrl(auth.currentCompanyId(), me(), provider, true));
+    }
+
+    @PreAuthorize("hasAuthority('company:manage')")
+    @DeleteMapping("/{provider}/company")
+    public Map<String, Object> disconnectCompany(@PathVariable String provider) {
+        service.disconnectCompany(auth.currentCompanyId(), provider);
+        return service.list(auth.currentCompanyId(), me());
+    }
+
+    @PreAuthorize("hasAuthority('company:manage')")
+    @GetMapping("/{provider}/company/preview")
+    public List<Map<String, Object>> previewCompany(@PathVariable String provider) {
+        return service.previewCompany(auth.currentCompanyId(), provider);
+    }
+
     @DeleteMapping("/{provider}")
     public Map<String, Object> disconnect(@PathVariable String provider) {
         service.disconnect(auth.currentCompanyId(), me(), provider);

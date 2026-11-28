@@ -1,3 +1,8 @@
+/**
+ * Charts for the dashboard overview: leave days by month, attendance over the last 30 days, people by department and work items by status.
+ * Takes the analytics overview as data; the project chart only appears when project data is present, and cards animate in when scrolled into view.
+ */
+import { useInView, prefersLessMotion } from "../hooks/useInView";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipContentProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
@@ -17,11 +22,15 @@ function Tip({ active, payload, label }: TooltipContentProps<ValueType, NameType
 }
 
 const hasData = (rows: Count[]) => rows.some(r => r.value > 0);
-const pretty = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^\w/, c => c.toUpperCase());
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pretty = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s) ? `${MONTHS[Number(s.slice(5)) - 1]} ${s.slice(2, 4)}` : s.replace(/_/g, " ").toLowerCase().replace(/^\w/, c => c.toUpperCase());
 
 function BarCard({ title, subtitle, rows, color = "var(--chart-1)" }: { title: string; subtitle?: string; rows: Count[]; color?: string }) {
   const data = rows.map(r => ({ name: pretty(r.label), value: r.value }));
+  const [ref, shown] = useInView<HTMLDivElement>();
+  const animate = !prefersLessMotion();
   return (
+    <div ref={ref} className={`db-chart-card${shown ? " in" : ""}`}>
     <Card pad={false}>
       <CardHeader title={title} subtitle={subtitle} />
       {hasData(rows) ? (
@@ -29,39 +38,46 @@ function BarCard({ title, subtitle, rows, color = "var(--chart-1)" }: { title: s
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: "var(--text-3)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} />
+              <XAxis dataKey="name" tick={{ fill: "var(--text-3)", fontSize: 11 }} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)} />
               <YAxis allowDecimals={false} tick={{ fill: "var(--text-3)", fontSize: 11 }} tickLine={false} axisLine={false} />
               <Tooltip content={Tip} cursor={{ fill: "var(--hairline)" }} />
-              <Bar dataKey="value" name={title} fill={color} radius={[6, 6, 0, 0]} maxBarSize={36} />
+              {shown && <Bar dataKey="value" name={title} fill={color} radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={animate} animationDuration={900} animationEasing="ease-out" />}
             </BarChart>
           </ResponsiveContainer>
         </div>
       ) : <EmptyState title="Nothing to show yet" text="Figures appear here as your team uses Tenemsa." />}
     </Card>
+    </div>
   );
 }
 
 function DonutCard({ title, subtitle, rows }: { title: string; subtitle?: string; rows: Count[] }) {
   const data = rows.filter(r => r.value > 0).map(r => ({ name: pretty(r.label), value: r.value }));
+  const total = data.reduce((n, d) => n + d.value, 0);
+  const [ref, shown] = useInView<HTMLDivElement>();
+  const animate = !prefersLessMotion();
   return (
+    <div ref={ref} className={`db-chart-card${shown ? " in" : ""}`}>
     <Card pad={false}>
       <CardHeader title={title} subtitle={subtitle} />
       {data.length ? (
         <>
-          <div className="db-chart" style={{ height: 190 }} role="img" aria-label={`${title}: ${data.map(d => `${d.name} ${d.value}`).join(", ")}`}>
+          <div className="db-chart db-donut" style={{ height: 190 }} role="img" aria-label={`${title}: ${data.map(d => `${d.name} ${d.value}`).join(", ")}`}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={2} stroke="var(--bg-surface)">
+                {shown && <Pie data={data} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={2} stroke="var(--bg-surface)" isAnimationActive={animate} animationDuration={1000} animationEasing="ease-out" startAngle={90} endAngle={-270}>
                   {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie>
+                </Pie>}
                 <Tooltip content={Tip} />
               </PieChart>
             </ResponsiveContainer>
+            <div className="db-donut-total" aria-hidden="true"><b>{total}</b><span>total</span></div>
           </div>
           <div className="db-legend">{data.map((d, i) => <span key={d.name}><i style={{ background: COLORS[i % COLORS.length] }} />{d.name} · {d.value}</span>)}</div>
         </>
       ) : <EmptyState title="Nothing to show yet" text="Figures appear here as your team uses Tenemsa." />}
     </Card>
+    </div>
   );
 }
 

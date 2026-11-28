@@ -1,3 +1,4 @@
+/** Modal on the project board that asks the AI for a project report (status update or similar) over a chosen number of days or a completed sprint, via POST /api/ai/projects/{id}/report. Shown only to users with the ai:use permission. */
 import { useState } from "react";
 import { aiErrorMessage, projectReport } from "../services/aiService";
 import { Alert, Button, Field, Modal, Select, useToast } from "../../../shared/ui";

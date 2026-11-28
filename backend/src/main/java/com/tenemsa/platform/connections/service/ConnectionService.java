@@ -28,12 +28,18 @@ import java.util.stream.Collectors;
 /**
  * Connected apps. Each person signs in to an app themselves (OAuth), so Tenemsa can only ever see what that
  * person can see. A company must switch an app on first, and the plan caps how many connections it may hold.
+ * <p>
+ * An owner or admin can also connect an app for the whole company (a shared Zoom or Google account, say). That
+ * connection is stored with user_id = {@link #COMPANY} and is only used by features that act for the company,
+ * such as scheduling interview meetings. It is never read when someone asks Tenemsa about their own apps.
  */
 @Service
 public class ConnectionService {
 
     private static final Logger log = LoggerFactory.getLogger(ConnectionService.class);
     private static final long STATE_MINUTES = 10;
+    /** user_id of a connection that belongs to the company, not to a person. */
+    public static final Long COMPANY = 0L;
 
     @Value("${app.frontend-url:http://localhost:5173}") private String frontendUrl;
     @Value("${app.backend-url:http://localhost:8080}") private String backendUrl;
@@ -68,6 +74,8 @@ public class ConnectionService {
     public Map<String, Object> list(Long companyId, Long userId) {
         Map<String, Connection> mine = connections.findByCompanyIdAndUserId(companyId, userId).stream()
                 .collect(Collectors.toMap(Connection::getProvider, Function.identity(), (a, b) -> a));
+        Map<String, Connection> shared = connections.findByCompanyIdAndUserId(companyId, COMPANY).stream()
+                .collect(Collectors.toMap(Connection::getProvider, Function.identity(), (a, b) -> a));
         Map<String, Boolean> on = new HashMap<>();
         for (CompanyApp a : apps.findByCompanyId(companyId)) on.put(a.getProvider(), a.isEnabled());
         List<Map<String, Object>> list = new ArrayList<>();
@@ -80,6 +88,14 @@ public class ConnectionService {
             m.put("status", c == null ? null : c.getStatus());
             m.put("account", c == null ? null : c.getAccountLabel());
             m.put("connectedAt", c == null ? null : c.getCreatedAt().toString());
+            Connection sc = shared.get(p.code());
+            Map<String, Object> sm = new LinkedHashMap<>();
+            sm.put("connected", sc != null);
+            sm.put("status", sc == null ? null : sc.getStatus());
+            sm.put("account", sc == null ? null : sc.getAccountLabel());
+            sm.put("connectedAt", sc == null ? null : sc.getCreatedAt().toString());
+            sm.put("connectedBy", sc == null || sc.getConnectedByUserId() == null ? null : users.findById(sc.getConnectedByUserId()).map(User::getName).orElse(null));
+            m.put("company", sm);
             list.add(m);
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -106,15 +122,18 @@ public class ConnectionService {
     // ------------------------------------------------------------------ sign in
 
     /** The address to send the browser to so the person can sign in to the app. */
-    public String authorizeUrl(Long companyId, Long userId, String code) {
+    public String authorizeUrl(Long companyId, Long userId, String code) { return authorizeUrl(companyId, userId, code, false); }
+
+    /** {@code forCompany}: the sign-in will be the company's shared connection (the caller must already be an owner or admin). */
+    public String authorizeUrl(Long companyId, Long userId, String code, boolean forCompany) {
         if (!crypto.isReady()) throw new ConnectionException(503, "Connected apps are not set up on this server yet.");
         ConnectorProvider p = provider(code);
         if (!p.configured()) throw new ConnectionException(503, p.label() + " is not set up on this server yet.");
         if (!enabled(companyId, p.code())) throw new ConnectionException(403, p.label() + " is not switched on for your company. Ask an owner or admin.");
-        assertRoom(companyId, userId, p.code());
+        assertRoom(companyId, forCompany ? COMPANY : userId, p.code());
         String nonce = Long.toHexString(random.nextLong());
         long expires = System.currentTimeMillis() + STATE_MINUTES * 60_000L;
-        String state = crypto.sign(companyId + "|" + userId + "|" + p.code() + "|" + expires + "|" + nonce);
+        String state = crypto.sign(companyId + "|" + userId + "|" + p.code() + "|" + expires + "|" + nonce + "|" + (forCompany ? "C" : "P"));
         return p.authorizeUrl(redirectUri(p.code()), state, crypto.pkceChallenge(crypto.pkceVerifier(state)));
     }
 
@@ -136,8 +155,10 @@ public class ConnectionService {
             String payload = crypto.verify(state);
             if (payload == null || authCode == null || authCode.isBlank()) return back + "&status=error";
             String[] parts = payload.split("\\|");
-            if (parts.length != 5 || !parts[2].equals(code) || Long.parseLong(parts[3]) < System.currentTimeMillis()) return back + "&status=error";
-            Long companyId = Long.valueOf(parts[0]), userId = Long.valueOf(parts[1]);
+            if ((parts.length != 5 && parts.length != 6) || !parts[2].equals(code) || Long.parseLong(parts[3]) < System.currentTimeMillis()) return back + "&status=error";
+            Long companyId = Long.valueOf(parts[0]), signedInBy = Long.valueOf(parts[1]);
+            boolean forCompany = parts.length == 6 && "C".equals(parts[5]);
+            Long userId = forCompany ? COMPANY : signedInBy;
             ConnectorProvider p = provider(code);
             if (!enabled(companyId, p.code())) return back + "&status=off";
             assertRoom(companyId, userId, p.code());
@@ -155,9 +176,11 @@ public class ConnectionService {
             c.setExpiresAt(t.expiresInSeconds() == null ? null : LocalDateTime.now().plusSeconds(t.expiresInSeconds()));
             c.setScopes(t.scopes());
             c.setStatus("ACTIVE");
+            c.setConnectedByUserId(forCompany ? signedInBy : null);
             connections.save(c);
-            String who = users.findById(userId).map(User::getName).orElse("A user");
-            audit.record(companyId, userId, who, AuditAction.CONNECTION_ADDED, "CONNECTION", p.code(), "Connected " + p.label());
+            String who = users.findById(signedInBy).map(User::getName).orElse("A user");
+            audit.record(companyId, signedInBy, who, AuditAction.CONNECTION_ADDED, "CONNECTION", p.code(),
+                    forCompany ? "Connected " + p.label() + " for the whole company" : "Connected " + p.label());
             return back + "&status=ok";
         } catch (ConnectionException e) {
             log.info("Connecting {} failed: {}", code, e.getMessage());
@@ -178,6 +201,25 @@ public class ConnectionService {
         try { p.revoke(crypto.decrypt(c.getAccessTokenEnc())); } catch (RuntimeException ignored) { /* best effort */ }
         connections.delete(c);
         audit.recordCurrent(AuditAction.CONNECTION_REMOVED, "CONNECTION", p.code(), "Disconnected " + p.label());
+    }
+
+    /** Removes the company-level connection to an app. */
+    @Transactional
+    public void disconnectCompany(Long companyId, String code) {
+        ConnectorProvider p = provider(code);
+        Connection c = connections.findByCompanyIdAndUserIdAndProvider(companyId, COMPANY, p.code())
+                .orElseThrow(() -> new ConnectionException(404, "Your company is not connected to " + p.label() + "."));
+        try { p.revoke(crypto.decrypt(c.getAccessTokenEnc())); } catch (RuntimeException ignored) { /* best effort */ }
+        connections.delete(c);
+        audit.recordCurrent(AuditAction.CONNECTION_REMOVED, "CONNECTION", p.code(), "Disconnected the company's " + p.label());
+    }
+
+    public List<Map<String, Object>> previewCompany(Long companyId, String code) {
+        ConnectorProvider p = provider(code);
+        if (!enabled(companyId, p.code())) throw new ConnectionException(403, p.label() + " is switched off for your company.");
+        Connection c = connections.findByCompanyIdAndUserIdAndProvider(companyId, COMPANY, p.code())
+                .orElseThrow(() -> new ConnectionException(404, "Your company is not connected to " + p.label() + "."));
+        return ConnectorProvider.asMaps(fetch(c, p));
     }
 
     /** A few recent items, so the person can see the connection works. */
@@ -262,6 +304,20 @@ public class ConnectionService {
     public List<Connection> usableFor(Long companyId, Long userId) {
         return connections.findByCompanyIdAndUserId(companyId, userId).stream()
                 .filter(c -> "ACTIVE".equals(c.getStatus()) && enabled(companyId, c.getProvider()) && providers.containsKey(c.getProvider())).toList();
+    }
+
+    /** The company's shared connection to an app, when it is on, signed in and still working. For company features only, never for "ask my apps". */
+    public Optional<Connection> companyConnection(Long companyId, String code) {
+        return connections.findByCompanyIdAndUserIdAndProvider(companyId, COMPANY, code)
+                .filter(c -> "ACTIVE".equals(c.getStatus()) && enabled(companyId, c.getProvider()) && providers.containsKey(c.getProvider()));
+    }
+
+    /** A usable token for a connection (refreshed when needed), for features that call the app themselves. */
+    public String tokenFor(Connection c) {
+        ConnectorProvider p = providers.get(c.getProvider());
+        if (p == null) throw new ConnectionException(404, "That app is not available.");
+        try { return accessToken(c, p); }
+        catch (ConnectionException e) { if (e.getStatus() == 401) markReconnect(c); throw e; }
     }
 
     public Optional<ConnectorProvider> providerOf(String code) { return Optional.ofNullable(providers.get(code)); }

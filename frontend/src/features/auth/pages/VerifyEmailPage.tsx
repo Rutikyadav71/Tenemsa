@@ -1,3 +1,4 @@
+/** Public page opened from the email-verification link; posts the URL token to /api/auth/verify-email and, if someone is already signed in in this browser, marks their emailVerified flag so the verify prompt disappears. */
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LuCircleCheck, LuCircleAlert } from "react-icons/lu";

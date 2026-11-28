@@ -47,6 +47,9 @@ public class Project {
     @Column(name = "next_issue_number", nullable = false)
     private int nextIssueNumber = 1;
 
+    @Column(name = "members_only", nullable = false)
+    private boolean membersOnly = false;
+
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -72,6 +75,8 @@ public class Project {
     public void setDescription(String description) { this.description = description; }
     public ProjectStatus getStatus() { return status; }
     public void setStatus(ProjectStatus status) { this.status = status; }
+    public boolean isMembersOnly() { return membersOnly; }
+    public void setMembersOnly(boolean membersOnly) { this.membersOnly = membersOnly; }
     public Integer getLeadEmpId() { return leadEmpId; }
     public void setLeadEmpId(Integer leadEmpId) { this.leadEmpId = leadEmpId; }
     public int getNextIssueNumber() { return nextIssueNumber; }

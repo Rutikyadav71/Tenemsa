@@ -1,3 +1,7 @@
+/**
+ * Settings page: account and photo, theme (saved per device), email notifications, password and signed-in devices for everyone.
+ * Workspace, company profile and the company-wide Tenemsa AI switch need company:manage; the Audit log shortcut needs audit:view.
+ */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LuLogOut, LuMonitor, LuMoon, LuSun } from "react-icons/lu";
@@ -11,11 +15,12 @@ import { useTheme, type ThemeMode } from "../../../shared/theme/ThemeProvider";
 import {
   Alert, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, SkeletonList, Tabs, useConfirm, useToast,
 } from "../../../shared/ui";
-import { getMyCompany, updateMyCompany } from "../../company/services/companyService";
+import { getMyCompany } from "../../company/services/companyService";
 import { setCompanyAi } from "../../ai/services/aiService";
 import { deleteAllChats } from "../../ai/services/chatHistoryService";
 import type { CompanyInfo } from "../../../shared/types/models";
 import { changePassword, deviceName, listSessions, revokeSession, type DeviceSession } from "../services/settingsService";
+import { setMyPhoto, useMyPhoto } from "../../../shared/lib/identity";
 import "./settings.css";
 
 type TabId = "account" | "appearance" | "notifications" | "security" | "workspace" | "ai";
@@ -44,7 +49,7 @@ function AccountSection({ workspace }: { workspace: Workspace }) {
   const role = localStorage.getItem("userRole") || "";
   const empId = localStorage.getItem("empId") || "";
   const userId = localStorage.getItem("id") || "";
-  const [photo, setPhoto] = useState<string | null>(localStorage.getItem("profileImageUrl") || localStorage.getItem("adminProfileImageUrl") || null);
+  const photo = useMyPhoto() || null;
   const [busy, setBusy] = useState(false);
 
   const uploadAdmin = async (file: File): Promise<string> => {
@@ -54,9 +59,7 @@ function AccountSection({ workspace }: { workspace: Workspace }) {
     return res.data.url as string;
   };
   const onUpload = (url: string) => {
-    setPhoto(url);
-    localStorage.setItem(isAdminTier ? "adminProfileImageUrl" : "profileImageUrl", url);
-    localStorage.setItem("profileImageUrl", url);
+    setMyPhoto(url);
   };
 
   const signOut = async (all: boolean) => {
@@ -254,30 +257,15 @@ function DevicesCard() {
 
 /* ------------------------------- Workspace ------------------------------ */
 function WorkspaceSection({ workspace }: { workspace: Workspace }) {
-  const toast = useToast();
   const [company, setCompany] = useState<CompanyInfo | null>(null);
   const [failed, setFailed] = useState(false);
-  const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
   const canManage = can("company:manage");
 
   const load = useCallback(() => {
     setFailed(false);
-    getMyCompany().then(c => { setCompany(c); setName(c.name); }).catch(() => setFailed(true));
+    getMyCompany().then(setCompany).catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setSaving(true);
-    try {
-      const c = await updateMyCompany(name.trim());
-      setCompany(c); setName(c.name); localStorage.setItem("companyName", c.name);
-      toast.success("Company name updated.");
-    } catch (err) { toast.fail(err, "We couldn't rename the company."); }
-    finally { setSaving(false); }
-  };
 
   if (failed) return <ErrorState message="We couldn't load your workspace details." onRetry={load} />;
   if (!company) return <SkeletonList rows={3} />;
@@ -290,15 +278,10 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
         <div className="st-kv"><span>Members</span><span>{company.memberCount}</span></div>
         <div className="st-kv"><span>Created</span><span>{new Date(company.createdAt).toLocaleDateString()}</span></div>
       </Card>
-      {canManage && (
-        <Card>
-          <CardHeader title="Rename company" subtitle="The workspace address stays the same." />
-          <form onSubmit={save}>
-            <Field label="Company name" required><Input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></Field>
-            <div className="tn-form-actions"><Button type="submit" loading={saving} disabled={!name.trim() || name.trim() === company.name}>Save name</Button></div>
-          </form>
-        </Card>
-      )}
+      <Card>
+        <CardHeader title="Company profile" subtitle="Logo, name, about and contact details." />
+        <div className="st-row"><div><b>{canManage ? "Edit the company profile" : "View the company profile"}</b><small>{canManage ? "Change the logo and brand colour, add details about the organisation." : "See who your organisation is and how to reach it."}</small></div><Link to={`/${workspace}/company`} className="tn-link">Open</Link></div>
+      </Card>
       {workspace === "admin" && (
         <Card>
           <CardHeader title="People and access" subtitle="Who is in the workspace and what they can do." />

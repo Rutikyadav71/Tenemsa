@@ -1,3 +1,7 @@
+/**
+ * Page for sending announcements to everyone, certain roles, certain departments or chosen people, in Tenemsa and optionally by email.
+ * Previews the audience before sending, lists sent announcements, and refreshes rows whose emails are still being sent.
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LuSend, LuSparkles } from "react-icons/lu";

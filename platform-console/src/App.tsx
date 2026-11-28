@@ -1,3 +1,7 @@
+/**
+ * Platform console routing. Login and Register are public; every other page sits behind a guard that checks the stored token against /api/platform/me
+ * and sends the user to sign in if it is missing, rejected, or the console signs out.
+ */
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api, getToken, setToken, type Admin } from "./api/client";
@@ -8,6 +12,7 @@ import Dashboard from "./pages/Dashboard";
 import Companies from "./pages/Companies";
 import CompanyDetail from "./pages/CompanyDetail";
 import Announcements from "./pages/Announcements";
+import Feedback from "./pages/Feedback";
 import Plans from "./pages/Plans";
 import Revenue from "./pages/Revenue";
 import Audit from "./pages/Audit";
@@ -43,6 +48,7 @@ export default function App() {
         <Route path="companies" element={<Companies />} />
         <Route path="companies/:id" element={<CompanyDetail />} />
         <Route path="announcements" element={<Announcements />} />
+        <Route path="feedback" element={<Feedback />} />
         <Route path="plans" element={<Plans />} />
         <Route path="revenue" element={<Revenue />} />
         <Route path="audit" element={<Audit />} />

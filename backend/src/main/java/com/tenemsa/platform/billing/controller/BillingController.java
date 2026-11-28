@@ -48,6 +48,11 @@ public class BillingController {
         return billing.overview(auth.currentCompanyId());
     }
 
+    /** After returning from a gateway's hosted page (Stripe): refresh the subscription now instead of waiting for the webhook. */
+    @PreAuthorize("hasAuthority('billing:view')")
+    @PostMapping("/sync")
+    public Map<String, Object> sync() { return billing.sync(auth.currentCompanyId()); }
+
     @PreAuthorize("hasAuthority('subscription:manage')")
     @PostMapping("/cancel")
     public Map<String, Object> cancel() {

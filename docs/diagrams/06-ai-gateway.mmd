@@ -1,0 +1,19 @@
+flowchart LR
+  feat["AI features<br/>meeting summary, task writer,<br/>message writer, project report,<br/>HR assistant, knowledge chat,<br/>helpdesk and recruitment agent"]
+  gw["AI gateway"]
+  chk["Checks first<br/>company switch on,<br/>monthly token limit,<br/>feature allowed"]
+  pc["Prompt catalog<br/>versioned prompt files"]
+  prov["Provider adapter<br/>(swappable)"]
+  llm["AI model"]
+  log[("Usage log<br/>tokens and cost")]
+  out["Output check<br/>valid JSON, safe text"]
+  feat --> gw
+  gw --> chk
+  chk --> pc
+  pc --> prov
+  prov --> llm
+  llm --> out
+  out --> feat
+  gw --> log
+  nodb["The call is never made inside a<br/>database transaction"]
+  gw --- nodb

@@ -12,6 +12,10 @@ import org.springframework.stereotype.Controller;
 
 import java.util.Map;
 
+/**
+ * WebSocket handler for sending chat messages.
+ * Sender identity and company come from the authenticated STOMP session, never from the message payload, so a client cannot send as someone else or to another company.
+ */
 @Controller
 public class ChatController {
 

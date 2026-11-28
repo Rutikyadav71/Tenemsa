@@ -5,6 +5,10 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * An in-app notification, scoped by company_id.
+ * recipientEmpId says who it is for; null means an older company-wide notification. The type lets the screen decide where a click goes.
+ */
 @Entity
 @Table(name = "notifications", indexes = @Index(name = "idx_notifications_company", columnList = "company_id"))
 @Data

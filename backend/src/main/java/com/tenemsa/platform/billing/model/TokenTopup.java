@@ -14,8 +14,9 @@ public class TokenTopup {
     @Column(name = "amount_paise", nullable = false) private int amountPaise;
     /** yyyy-MM */
     @Column(nullable = false, length = 7) private String period;
-    @Column(name = "razorpay_order_id", nullable = false, unique = true, length = 60) private String razorpayOrderId;
-    @Column(name = "razorpay_payment_id", length = 60) private String razorpayPaymentId;
+    @Column(nullable = false, length = 12) private String gateway = "RAZORPAY";
+    @Column(name = "gateway_order_id", nullable = false, unique = true, length = 60) private String gatewayOrderId;
+    @Column(name = "gateway_payment_id", length = 60) private String gatewayPaymentId;
     /** CREATED (waiting for payment) or PAID. */
     @Column(nullable = false, length = 20) private String status = "CREATED";
     @Column(name = "created_at", nullable = false) private LocalDateTime createdAt = LocalDateTime.now();
@@ -26,8 +27,9 @@ public class TokenTopup {
     public long getTokens() { return tokens; } public void setTokens(long v) { tokens = v; }
     public int getAmountPaise() { return amountPaise; } public void setAmountPaise(int v) { amountPaise = v; }
     public String getPeriod() { return period; } public void setPeriod(String v) { period = v; }
-    public String getRazorpayOrderId() { return razorpayOrderId; } public void setRazorpayOrderId(String v) { razorpayOrderId = v; }
-    public String getRazorpayPaymentId() { return razorpayPaymentId; } public void setRazorpayPaymentId(String v) { razorpayPaymentId = v; }
+    public String getGatewayOrderId() { return gatewayOrderId; } public void setGatewayOrderId(String v) { gatewayOrderId = v; }
+    public String getGatewayPaymentId() { return gatewayPaymentId; } public void setGatewayPaymentId(String v) { gatewayPaymentId = v; }
     public String getStatus() { return status; } public void setStatus(String v) { status = v; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getGateway() { return gateway; } public void setGateway(String v) { gateway = v; }
 }

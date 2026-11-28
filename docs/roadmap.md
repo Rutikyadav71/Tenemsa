@@ -2,6 +2,9 @@
 
 Tenemsa is being built in phases, each reviewed and approved before the next starts — not built all at once. This document tracks what's actually done versus planned, and notes where the plan changed from the original design as real findings came up.
 
+## Where we are now
+**Phase 12 is feature-complete and the product is at release candidate for version 1.0.0.** What is left is the release checklist in [release.md](release.md): running the real checks (backend tests on a machine with Maven, MySQL migrations, a staging deploy), backups and monitoring, and a lawyer's review of the legal pages. The original phases 0-11 are below; Phase 12 is listed at the end by round.
+
 ## Status summary
 
 | Phase | Focus | Status |
@@ -198,6 +201,32 @@ New designed emails with a text version, no password in any email, set-your-pass
 
 Public pages and footer, in-app Help center with "How this works" cards and a setup checklist, lazy-loaded pages, accessibility fixes, `/api/health` with a database check, Docker Compose, deployment checklist. See [frontend.md](frontend.md#public-site-help-and-production-readiness-phase-11) and [deployment.md](deployment.md).
 
+## Phase 12: start-up screen, profiles and People directory
+
+Logo animation while the site loads, a full profile for every user (public, private and HR-set parts, completeness, preview), a People directory with birthdays and anniversaries, and the interview guide. See [profile.md](profile.md).
+
+Round two (same phase): a richer start-up animation, a **Message** button on People cards and profiles that opens the chat with that person, no repeated role labels, a camera button that sits on the photo ring, one animated button style for the whole app (light and dark), scroll-driven "how to use it" stories and count-up numbers on the public site, and quick access to features from the top bar ("New" menu), dashboard shortcut tiles and links inside pages (Attendance to leave, Employees to profile and chat).
+
+Round three (same phase): **company identity and security.** Every company has a logo (or a tidy default monogram), a brand colour and a Company page (about, contact, location, who can find it), and the logo and name appear in the sidebar, sign-in pages and the workspace finder, which is now type-ahead with logos. Sign-in, sign-up and password reset need a human check (picture puzzle, or Cloudflare Turnstile when keys are set) and an emailed 6-digit code, so bots cannot bulk-create companies or accounts. Sessions no longer drop when a tab closes (refresh rotation grace period and a cross-tab lock). Access tokens are revoked on password change, sign-out everywhere, freeze and removal; security headers on every response. See [security.md](security.md).
+
+Round four (same phase): a **Feedback** page for everyone (rating, what to improve, features wanted) and a Feedback inbox, overview and wishes list in the platform console, with replies shown back in the app, no email. See [feedback.md](feedback.md).
+
+Round five (same phase, stage 2): **leave policy**: leave types, holiday calendar, balances with carry-forward and adjustments, and checked leave requests. See [leave-policy.md](leave-policy.md).
+
+Round six (same phase, stage 3): **organisation and onboarding**: departments, org chart, joiner and leaver checklists. See [org-onboarding.md](org-onboarding.md).
+
+Round seven (same phase, stage 4): **time tracking and project depth**: timesheets, workload, sprint roadmap, due-date reminders. See [time-tracking.md](time-tracking.md).
+
+Round eight (same phase, stage 5): **performance and goals**: goals with key results, review cycles, one-to-ones, peer feedback. See [performance.md](performance.md).
+
+Round nine (same phase, stage 6): **helpdesk and assets**: tickets with internal notes, asset register with hand-over history. See [helpdesk-assets.md](helpdesk-assets.md).
+
+Round ten (same phase, stage 7): **reports and data export**: six HR reports with CSV download and a full company export. See [reports-export.md](reports-export.md).
+
+Round eleven (same phase, stage 8): **recruitment**: openings, candidate pipeline, interview feedback. See [recruitment.md](recruitment.md).
+
+Round twelve (same phase, stage 9): **payroll for India**: salary structures, PF, ESI, professional tax, TDS, monthly runs and payslips. See [payroll.md](payroll.md). This completes the round-four plan.
+
 ## Ideas for the next phase
 
 Ordered by how much they matter before and just after launch. Ideas, not commitments.
@@ -223,3 +252,17 @@ Ordered by how much they matter before and just after launch. Ideas, not commitm
 - **Drive files into the knowledge base** so documents stay up to date by themselves.
 - **An MCP connector** so other assistants can use a company's Tenemsa data with the same permissions.
 - **The leave predictor** (`ml-service`), when you decide to resume it.
+
+## Round thirteen: foundations for the AI agent and meetings (stage 10)
+- **Payment gateway layer:** Razorpay and Stripe behind one interface, chosen in the console.
+- **Company connections:** an admin connects an app once for the whole company, alongside personal sign-ins.
+- **Meetings and interviews (stage 11):** Zoom, Google Meet and Teams meeting links, HR-scheduled interviews with a panel, scorecards and reports (docs/interviews.md).
+- Next in this round: the AI agent (ticket to task, approve first), CV upload, careers page, project member roles.
+
+- Stage 12 (round thirteen): approve-first AI agent for helpdesk tickets (propose, review, approve or reject; see docs/agent.md). Connect links now ask which account to use.
+- Stage 13: the approve-first agent also reviews recruitment candidates (stage move and note), see docs/agent.md.
+- Stage 14a: CV upload and the public careers page with an application form (see docs/recruitment.md).
+- Stage 14b: project member roles (lead, member, viewer) and members-only projects, see docs/project-roles.md.
+- Stage 15a: global Tenemsa Jobs board (/jobs) with search, filters, job pages and a per-company listing switch, see docs/jobs-board.md.
+- Stage 15c: workflow links (leave to attendance, absence pay, hire to invitation to onboarding, planned exits), see docs/workflow-links.md.
+- Stage 15b: pay and work mode on jobs, relevance sort, companies directory, saved jobs, email job alerts, sitemap and Google job data, see docs/jobs-board.md.

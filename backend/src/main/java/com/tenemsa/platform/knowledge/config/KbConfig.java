@@ -15,6 +15,10 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Wiring for document search: picks the Gemini embedding client when document search is enabled, otherwise a disabled client with a friendly message.
+ * Also defines a small bounded thread pool for indexing so uploads return immediately; when its queue is full new work is refused.
+ */
 @Configuration
 @EnableConfigurationProperties(KbProperties.class)
 public class KbConfig {

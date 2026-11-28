@@ -35,6 +35,10 @@ public class TokenService {
     @Value("${app.refresh-token.remember-me-expiration-days}")
     private int rememberMeExpirationDays;
 
+    /** How long an exchanged refresh token keeps working, so a lost reply or a second tab does not sign the person out. */
+    @Value("${app.refresh-token.grace-seconds:120}")
+    private int graceSeconds;
+
     @Value("${app.verification-token.expiration-minutes}")
     private int verificationTokenExpirationMinutes;
 
@@ -68,9 +72,26 @@ public class TokenService {
      *  old token is a detectable signal (not implemented as an alarm yet, but the rotation itself
      *  already prevents silent indefinite reuse of a leaked token). */
     public String rotateRefreshToken(RefreshToken old) {
-        old.setRevoked(true);
+        // The old token is not killed at once. If the reply carrying the new one never arrives (the tab was closed or
+        // reloaded mid-refresh) or a second tab uses the old one a moment later, the person would be signed out for
+        // no reason. So it keeps working for a short grace period, then expires on its own.
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime oldExpiry = old.getExpiresAt();
+        LocalDateTime graceEnd = now.plusSeconds(graceSeconds);
+        if (old.getRotatedAt() == null) old.setRotatedAt(now);
+        if (oldExpiry.isAfter(graceEnd)) old.setExpiresAt(graceEnd);
         refreshTokenRepository.save(old);
-        return issueRefreshToken(old.getUser(), old.getDeviceLabel(), false);
+
+        // The new token keeps at least the lifetime the old one had, so "keep me signed in" is not shortened by refreshing.
+        String raw = randomToken();
+        RefreshToken rt = new RefreshToken();
+        rt.setUser(old.getUser());
+        rt.setTokenHash(hash(raw));
+        rt.setDeviceLabel(old.getDeviceLabel());
+        LocalDateTime base = now.plusDays(refreshTokenExpirationDays);
+        rt.setExpiresAt(oldExpiry.isAfter(base) ? oldExpiry : base);
+        refreshTokenRepository.save(rt);
+        return raw;
     }
 
     public void revokeRefreshToken(RefreshToken token) {
@@ -82,7 +103,7 @@ public class TokenService {
     public java.util.List<RefreshToken> activeSessions(Long userId) {
         LocalDateTime now = LocalDateTime.now();
         return refreshTokenRepository.findAllByUserIdAndRevokedFalse(userId).stream()
-                .filter(t -> t.getExpiresAt().isAfter(now))
+                .filter(t -> t.getExpiresAt().isAfter(now) && t.getRotatedAt() == null)
                 .sorted(java.util.Comparator.comparing(RefreshToken::getCreatedAt).reversed()).toList();
     }
 

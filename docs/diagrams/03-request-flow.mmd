@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant RL as Rate limit filter
+  participant J as JWT filter
+  participant C as Controller
+  participant S as Service
+  participant R as Repository
+  participant D as Database
+  B->>RL: HTTP request
+  RL->>RL: Count per IP and rule, 429 if too many
+  RL->>J: pass
+  J->>J: Verify token, check it was not revoked
+  J->>C: AuthContext = user, company, role
+  C->>C: Check permission (PreAuthorize)
+  C->>S: call service with AuthContext
+  S->>S: Business rules, company check
+  S->>R: query with company_id
+  R->>D: SQL
+  D-->>R: rows
+  R-->>S: entities
+  S-->>C: result
+  C-->>B: JSON (errors go through one exception handler)

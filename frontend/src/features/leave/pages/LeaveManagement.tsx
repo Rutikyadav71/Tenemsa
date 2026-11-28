@@ -1,3 +1,6 @@
+/**
+ * Admin-workspace list of every leave request in the company, with filters by status and period, and approve/reject buttons that ask for confirmation first.
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LuCheck, LuInbox, LuX } from "react-icons/lu";
 import axiosInstance from "../../../shared/api/axiosInstance";

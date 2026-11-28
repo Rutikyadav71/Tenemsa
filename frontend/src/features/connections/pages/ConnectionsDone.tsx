@@ -1,3 +1,7 @@
+/**
+ * Landing page an external app redirects the browser to after the sign-in/consent step; the status query parameter
+ * (ok, denied, off, error) picks the message. If the user is signed in it links back to Connected apps, otherwise to sign in.
+ */
 import { Link, useSearchParams } from "react-router-dom";
 import { Alert, Button, PageHeader } from "../../../shared/ui";
 import { workspaceFor } from "../../../shared/lib/roles";

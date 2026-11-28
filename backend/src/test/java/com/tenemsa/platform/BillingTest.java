@@ -234,12 +234,12 @@ class BillingTest {
         // Razorpay says the payments have been failing, and we never got the webhook
         when(razorpay.fetchSubscription(subId)).thenReturn(Map.of("status", "halted", "current_end", 1700000000L, "paid_count", 1));
         assertThat(billing.reconcile()).isGreaterThanOrEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT status FROM subscriptions WHERE razorpay_subscription_id = ?", String.class, subId)).isEqualTo("HALTED");
+        assertThat(jdbc.queryForObject("SELECT status FROM subscriptions WHERE gateway_subscription_id = ?", String.class, subId)).isEqualTo("HALTED");
 
         // a lookup that fails changes nothing
         when(razorpay.fetchSubscription(subId)).thenThrow(new com.tenemsa.platform.billing.service.BillingException(502, "down"));
         billing.reconcile();
-        assertThat(jdbc.queryForObject("SELECT status FROM subscriptions WHERE razorpay_subscription_id = ?", String.class, subId)).isEqualTo("HALTED");
+        assertThat(jdbc.queryForObject("SELECT status FROM subscriptions WHERE gateway_subscription_id = ?", String.class, subId)).isEqualTo("HALTED");
     }
 
     @Test
@@ -251,7 +251,7 @@ class BillingTest {
 
         String body = "{\"event\":\"subscription.halted\",\"payload\":{\"subscription\":{\"entity\":{\"id\":\"" + subId + "\",\"status\":\"halted\"}}}}";
         assertThat(webhook(body, BillingService.hmacHex("test_webhook_secret", body), "evt_h_" + subId).getStatus()).isEqualTo(200);
-        jdbc.update("UPDATE subscriptions SET current_end = DATEADD('DAY', -10, CURRENT_TIMESTAMP) WHERE razorpay_subscription_id = ?", subId);
+        jdbc.update("UPDATE subscriptions SET current_end = DATEADD('DAY', -10, CURRENT_TIMESTAMP) WHERE gateway_subscription_id = ?", subId);
 
         assertThat(billing.downgradeExpired()).isGreaterThanOrEqualTo(1);
         assertThat(overview(c).get("currentPlan").asText()).isEqualTo("FREE");
@@ -312,7 +312,7 @@ class BillingTest {
         Co c = company();
         String first = subscribe(c, "PRO");
         postJson("/api/billing/cancel", c.token(), Map.of());
-        jdbc.update("UPDATE subscriptions SET status = 'EXPIRED' WHERE razorpay_subscription_id = ?", first);
+        jdbc.update("UPDATE subscriptions SET status = 'EXPIRED' WHERE gateway_subscription_id = ?", first);
         postJson("/api/billing/checkout", c.token(), Map.of("plan", "PRO"));
         ArgumentCaptor<Long> startAt = ArgumentCaptor.forClass(Long.class);
         verify(razorpay, org.mockito.Mockito.times(2)).createSubscription(eq("plan_pro_rz"), any(), startAt.capture());
@@ -439,11 +439,11 @@ class BillingTest {
         notifier.checkAlerts();
         notifier.checkAlerts();
         String period = AiBudget.period();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE razorpay_event_id = ?", Integer.class, "alert:80:" + c.id() + ":" + period)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE razorpay_event_id = ?", Integer.class, "alert:100:" + c.id() + ":" + period)).isEqualTo(0);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE gateway_event_id = ?", Integer.class, "alert:80:" + c.id() + ":" + period)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE gateway_event_id = ?", Integer.class, "alert:100:" + c.id() + ":" + period)).isEqualTo(0);
         logTokens(c.id(), 200, 0, "SUCCESS");
         notifier.checkAlerts();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE razorpay_event_id = ?", Integer.class, "alert:100:" + c.id() + ":" + period)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM billing_events WHERE gateway_event_id = ?", Integer.class, "alert:100:" + c.id() + ":" + period)).isEqualTo(1);
     }
 
     private MockHttpServletResponse putJson(String url, String token, Object body) throws Exception {

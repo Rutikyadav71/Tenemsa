@@ -1,3 +1,4 @@
+/** Top bar of the app shell for every signed-in role: search trigger, notifications (GET /api/notifications; opening marks all read), and the user menu with profile, settings, theme switch and sign out. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LuBell, LuLogOut, LuMenu, LuMonitor, LuMoon, LuPanelLeftClose, LuPanelLeftOpen, LuSearch, LuSettings, LuSun, LuUser } from "react-icons/lu";
@@ -8,6 +9,8 @@ import { Button, useConfirm } from "../../shared/ui";
 import type { Notification } from "../../shared/types/models";
 import type { Workspace } from "../../shared/lib/roles";
 import Breadcrumbs from "./Breadcrumbs";
+import QuickCreate from "./QuickCreate";
+import { useMyPhoto } from "../../shared/lib/identity";
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: "Owner", ADMIN: "Admin", SUPER_ADMIN: "Super admin", HR: "HR", MANAGER: "Manager", EMPLOYEE: "Employee", INTERN: "Intern",
@@ -34,7 +37,7 @@ export default function Topbar({ workspace, collapsed, onToggleCollapsed, onOpen
   const name = localStorage.getItem("name") || localStorage.getItem("adminName") || "You";
   const role = localStorage.getItem("userRole") || "";
   const email = localStorage.getItem("email") || "";
-  const photo = localStorage.getItem("profileImageUrl") || localStorage.getItem("adminProfileImageUrl") || "";
+  const photo = useMyPhoto();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [bell, setBell] = useState(false);
@@ -93,6 +96,8 @@ export default function Topbar({ workspace, collapsed, onToggleCollapsed, onOpen
         <kbd>Ctrl K</kbd>
       </button>
       <Button variant="ghost" className="sh-search-icon" aria-label="Search" onClick={onOpenSearch} icon={<LuSearch size={19} />} />
+
+      <QuickCreate workspace={workspace} />
 
       <div className="sh-pop-anchor" ref={bellRef}>
         <Button variant="ghost" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={bell} onClick={openBell}

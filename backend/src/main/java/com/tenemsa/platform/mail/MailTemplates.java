@@ -79,6 +79,14 @@ public final class MailTemplates {
             return this;
         }
 
+        /** A short code shown large, to be read and typed in. */
+        public Builder code(String code) {
+            html.append("<p style=\"margin:4px 0 20px;padding:14px 0;text-align:center;font-size:32px;line-height:40px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Consolas,Menlo,monospace;color:#1c2330;background:#f4f6fb;border-radius:10px\">")
+                .append(esc(code)).append("</p>");
+            text.append("Your code: ").append(code).append("\n\n");
+            return this;
+        }
+
         public Builder small(String raw) {
             html.append("<p style=\"margin:0 0 12px;font-size:13px;line-height:20px;color:#6b7686\">").append(rich(raw)).append("</p>");
             text.append(raw.replace("**", "")).append("\n\n");
@@ -194,6 +202,15 @@ public final class MailTemplates {
             .footer("You received this because a password reset was requested for this address.").build();
     }
 
+    public static Mail securityCode(String name, String heading, String intro, String code, int minutes) {
+        return b("Your Tenemsa code: " + code, "Your one-time code. It expires in " + minutes + " minutes.", heading)
+            .p("Hi **" + first(name) + "**,")
+            .p(intro)
+            .code(code)
+            .small("The code works for " + minutes + " minutes and can be used once. Tenemsa will never ask you to read it out to anyone. If you didn't try to sign in or sign up, someone else may know your password: change it now.")
+            .footer("You received this because a sign-in or sign-up was started with this address.").build();
+    }
+
     public static Mail passwordChanged(String name, String company, String forgotUrl) {
         return b("Your Tenemsa password was changed", "If this wasn't you, act now.", "Your password was changed")
             .p("Hi **" + first(name) + "**,")
@@ -238,6 +255,40 @@ public final class MailTemplates {
         if (rows != null && rows.length > 0) b.details(rows);
         return b.button("Open Plan & billing", openUrl)
             .footer("You received this because you are an owner of this workspace on Tenemsa. This is a payment receipt or notice, not a tax invoice.").build();
+    }
+
+    /** An interview notice: what, when and how to join. {@code linkUrl} may be null (on-site or phone interviews). */
+    public static Mail interview(String name, String subject, String heading, String message, String[][] rows, String linkUrl, String linkLabel) {
+        Builder b = b(subject, heading, heading).p("Hi **" + first(name) + "**,").p(message);
+        if (rows != null && rows.length > 0) b.details(rows);
+        if (linkUrl != null && !linkUrl.isBlank()) b.button(linkLabel, linkUrl);
+        return b.footer("You received this because an interview was scheduled or changed on Tenemsa.").build();
+    }
+
+    public static Mail application(String name, String company, String role) {
+        return b("We received your application to " + company, "Application received", "Application received")
+                .p("Hi **" + first(name) + "**,")
+                .p("Thank you for applying for **" + role + "** at **" + company + "**. Their hiring team will review your application and contact you if there is a next step.")
+                .footer("You received this because you applied for a job through a Tenemsa careers page. If this was not you, ignore this email.").build();
+    }
+
+    public static Mail jobAlertConfirm(String summary, String confirmUrl, String unsubscribeUrl) {
+        return b("Confirm your job alert", "Confirm to start receiving new jobs", "Confirm your job alert")
+                .p("Someone, hopefully you, asked for email alerts for new jobs matching **" + summary + "** on Tenemsa Jobs.")
+                .p("Please confirm that this is your email address. Until you do, nothing will be sent.")
+                .button("Confirm my job alert", confirmUrl)
+                .small("Not you? Ignore this email and nothing will happen, or remove the alert: " + unsubscribeUrl)
+                .footer("You received this because this address was entered on the Tenemsa Jobs page.").build();
+    }
+
+    public static Mail jobAlertDigest(String summary, List<String> jobLines, String jobsUrl, String unsubscribeUrl) {
+        int n = jobLines.size();
+        return b(n + (n == 1 ? " new job" : " new jobs") + " for " + summary, "New jobs matching your alert", n + (n == 1 ? " new job" : " new jobs") + " for you")
+                .p("These jobs were posted since your last alert for **" + summary + "**.")
+                .steps("New jobs", jobLines)
+                .button("See all matching jobs", jobsUrl)
+                .small("Stop these emails any time: " + unsubscribeUrl)
+                .footer("You receive this because you set up a job alert on Tenemsa Jobs.").build();
     }
 
     private static String first(String name) { return name == null || name.isBlank() ? "there" : name.trim(); }

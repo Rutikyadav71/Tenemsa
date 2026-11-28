@@ -1,3 +1,4 @@
+/** API calls for the AI features under /api/ai (status, usage, task generation, writer drafts, project reports, HR and apps assistants) plus the company AI on/off switch. Generation calls use a longer timeout because model calls can be slow. */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type {
   AiStatus, AiUsage, CommunicationDraft, CommunicationInput, HrAnswer, Issue, ProjectReport, ReportType,

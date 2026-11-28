@@ -1,3 +1,7 @@
+/**
+ * Documents page for company policies, handbooks and personal documents; people only see what their visibility allows.
+ * Uploading needs document:upload, and adding a non-private file to Tenemsa AI answers needs kb:manage and a file type whose text can be extracted.
+ */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { LuDownload, LuFileText, LuFolderOpen, LuTrash2, LuUpload } from "react-icons/lu";
 import { can } from "../../../shared/lib/roles";

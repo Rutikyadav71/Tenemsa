@@ -31,6 +31,14 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     @Query("SELECT COUNT(i) FROM Issue i WHERE i.companyId = :companyId AND i.status <> :done AND i.dueDate IS NOT NULL AND i.dueDate < :today")
     long countOverdue(@Param("companyId") Long companyId, @Param("today") java.time.LocalDate today, @Param("done") IssueStatus done);
 
+    List<Issue> findByCompanyIdAndStatusNot(Long companyId, IssueStatus status);
+
+    List<Issue> findByCompanyIdAndSprintIdIsNotNull(Long companyId);
+
+    /** Open, assigned issues due on or before a date, across all companies (for the daily reminder job). */
+    @Query("SELECT i FROM Issue i WHERE i.status <> :done AND i.assigneeEmpId IS NOT NULL AND i.dueDate IS NOT NULL AND i.dueDate <= :until")
+    List<Issue> findOpenDueUntil(@Param("until") java.time.LocalDate until, @Param("done") IssueStatus done);
+
     List<Issue> findByCompanyIdAndIdIn(Long companyId, Collection<Long> ids);
 
     @Modifying

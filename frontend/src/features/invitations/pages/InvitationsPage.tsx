@@ -1,3 +1,7 @@
+/**
+ * Page for inviting people to the workspace by email and managing pending invitations.
+ * The roles offered depend on the inviter's own role (a copy of the backend's role-assignment rules; the server makes the real check).
+ */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LuMailPlus, LuSend, LuUserX } from "react-icons/lu";
 import { listInvitations, revokeInvitation, sendInvitation } from "../services/invitationService";

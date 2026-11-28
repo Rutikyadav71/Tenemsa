@@ -1,3 +1,6 @@
+/**
+ * Public privacy page, rendered as static legal text in plain language. Update the date passed to LegalPage when the wording changes.
+ */
 import LegalPage from "../components/LegalPage";
 
 export default function PrivacyPage() {
@@ -14,7 +17,7 @@ export default function PrivacyPage() {
         <li><b>Workspace content:</b> what you and your colleagues enter, such as attendance, leave requests, projects and tasks, chat messages and files, and documents.</li>
         <li><b>Security records:</b> sign-in sessions and an audit log of sensitive actions, so owners can see who changed what.</li>
         <li><b>AI usage records:</b> which AI feature was used, when, by whom and how large the request was, so the company can see and limit its use.</li>
-        <li><b>Billing records:</b> the plan, status and payment references of a company's subscription. Card and bank details are entered with Razorpay and are never seen or stored by Tenemsa.</li>
+        <li><b>Billing records:</b> the plan, status and payment references of a company's subscription. Card and bank details are entered with our payment partner (Razorpay or Stripe) and are never seen or stored by Tenemsa.</li>
       </ul>
 
       <h2>Tenemsa AI</h2>

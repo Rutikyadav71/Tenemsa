@@ -6,6 +6,10 @@ import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.*;
 
+/**
+ * STOMP over WebSocket setup: the /ws endpoint (with SockJS), a simple broker on /queue, /app for client messages and /user for private queues.
+ * Inbound frames pass through StompAuthChannelInterceptor, which checks the JWT on connect and only lets a user subscribe to their own queue.
+ */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {

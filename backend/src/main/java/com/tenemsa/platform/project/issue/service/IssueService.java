@@ -69,6 +69,7 @@ public class IssueService {
     }
 
     private void requireEditable(Project p) {
+        projectService.requireNotViewer(p);
         if (p.getStatus() == ProjectStatus.ARCHIVED) {
             throw new IllegalArgumentException("This project is archived and read-only.");
         }
@@ -115,6 +116,7 @@ public class IssueService {
 
     @Transactional
     public IssueResponse create(Long projectId, IssueRequest req) {
+        projectService.require(projectId);   // 404 when the project is members-only and the caller is not in it
         // Locking the project row while numbering means two simultaneous creates cannot get the same number.
         Project p = projectRepository.lockByIdAndCompanyId(projectId, cid())
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found."));

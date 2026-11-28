@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * AI availability, remaining quota and usage figures.
+ * Status needs ai:use; the company-wide usage report needs ai:usage:view (Owner and Admin).
+ */
 @Tag(name = "AI", description = "AI availability, quota and usage")
 @RestController
 @RequestMapping("/api/ai")

@@ -1,3 +1,6 @@
+/**
+ * Public contact page. The support email and address come from the site config (SITE, set through VITE_SUPPORT_EMAIL at build time); without it a setup notice is shown instead.
+ */
 import PublicLayout from "../components/PublicLayout";
 import { SITE } from "../../../shared/lib/site";
 

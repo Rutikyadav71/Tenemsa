@@ -47,3 +47,23 @@
   .au-mobile-logo{display:block;}
   .au-main{justify-content:flex-start;padding-top:36px;}
 }
+
+/* Human check */
+.au-captcha{display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elevated);}
+.au-captcha-head{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text-2);}
+.au-captcha-row{display:flex;align-items:center;gap:8px;}
+.au-captcha-img{width:100%;max-width:240px;height:auto;aspect-ratio:3/1;border-radius:8px;border:1px solid var(--border);background:#f4f6fb;user-select:none;-webkit-user-drag:none;}
+.au-captcha-refresh{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text-2);cursor:pointer;transition:transform .35s,background .2s;}
+.au-captcha-refresh:hover{background:var(--bg-hover);transform:rotate(180deg);}
+.au-captcha-hint{margin:0;font-size:12px;color:var(--text-3);}
+.au-captcha-err{margin:0;font-size:12.5px;color:var(--red);}
+.au-captcha-ts{min-height:65px;}
+
+/* Emailed code */
+.au-code{display:grid;gap:14px;}
+.au-code-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+.au-code-box{width:100%;aspect-ratio:1/1.1;max-height:58px;text-align:center;font:600 22px/1 'Outfit Variable','Outfit',sans-serif;border-radius:12px;border:1.5px solid var(--border);background:var(--bg-base);color:var(--text-1);transition:border-color .15s,box-shadow .15s,transform .15s;}
+.au-code-box:focus{outline:none;border-color:var(--accent,#6366f1);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#6366f1) 22%,transparent);transform:translateY(-1px);}
+.au-code-box[aria-invalid="true"]{border-color:var(--red);}
+.au-hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden;}
+.au-ws-line{display:inline-flex;align-items:center;gap:8px;vertical-align:middle;}

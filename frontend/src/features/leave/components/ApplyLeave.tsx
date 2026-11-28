@@ -1,10 +1,17 @@
+/**
+ * Apply-for-leave screen plus the person's own leave history. HR and the Owner may file on behalf of another employee ID.
+ * While the form is filled in it asks the leave-policy API for a live check against holidays, balance and existing leave.
+ */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { LuCalendarX2 } from "react-icons/lu";
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type { Leave, LeaveStatus } from "../../../shared/types/models";
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, SkeletonList, Textarea, useToast, type Tone } from "../../../shared/ui";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, Select, SkeletonList, Textarea, useToast, type Tone } from "../../../shared/ui";
 import { errorMessage } from "../../../shared/lib/errors";
 import * as v from "../../../shared/lib/validators";
+import * as policy from "../services/leavePolicyService";
+import { fmtDays, type BalanceLine, type LeaveType, type Preview } from "../services/leavePolicyService";
+import "../pages/leavePolicy.css";
 
 const TONE: Record<LeaveStatus, Tone> = { PENDING: "warning", APPROVED: "success", REJECTED: "danger" };
 const LABEL: Record<LeaveStatus, string> = { PENDING: "Pending", APPROVED: "Approved", REJECTED: "Rejected" };
@@ -19,11 +26,14 @@ export default function ApplyLeave() {
   const canApplyForOthers = ["OWNER", "HR"].includes(localStorage.getItem("userRole") || "");
   const today = new Date().toISOString().slice(0, 10);
 
-  const [form, setForm] = useState({ empId: myEmpId, startDate: "", endDate: "", reason: "" });
+  const [form, setForm] = useState({ empId: myEmpId, leaveTypeId: "", startDate: "", endDate: "", reason: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<Leave[]>([]);
+  const [types, setTypes] = useState<LeaveType[]>([]);
+  const [balances, setBalances] = useState<BalanceLine[]>([]);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(!!myEmpId);
   const [failed, setFailed] = useState(false);
 
@@ -36,8 +46,28 @@ export default function ApplyLeave() {
   }, [myEmpId]);
   useEffect(() => { void loadHistory(); }, [loadHistory]);
 
+  const loadBalances = useCallback(async () => {
+    try { setBalances(await policy.getBalance(new Date().getFullYear())); } catch { /* balances are optional context */ }
+  }, []);
+  useEffect(() => {
+    policy.listTypes().then(t => { setTypes(t); setForm(f => f.leaveTypeId || !t.length ? f : { ...f, leaveTypeId: String(t[0].id) }); }).catch(() => undefined);
+    void loadBalances();
+  }, [loadBalances]);
+
+  // Live check against the holiday calendar, balance and existing leave (debounced).
+  useEffect(() => {
+    setPreview(null);
+    if (!form.leaveTypeId || !form.startDate || !form.endDate || form.endDate < form.startDate) return;
+    const forOther = canApplyForOthers && form.empId.trim() && form.empId.trim() !== myEmpId;
+    if (forOther && !/^\d+$/.test(form.empId.trim())) return;
+    const t = setTimeout(() => {
+      policy.previewLeave(Number(form.leaveTypeId), form.startDate, form.endDate, forOther ? Number(form.empId) : undefined).then(setPreview).catch(() => setPreview(null));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [form.leaveTypeId, form.startDate, form.endDate, form.empId, canApplyForOthers, myEmpId]);
+
   const days = form.startDate && form.endDate && form.endDate >= form.startDate ? dayCount(form.startDate, form.endDate) : 0;
-  const overlap = useMemo(() => !days ? null : history.find(l => l.status !== "REJECTED" && l.startDate <= form.endDate && l.endDate >= form.startDate) ?? null, [history, days, form.startDate, form.endDate]);
+  const overlap = useMemo(() => !days || types.length ? null : history.find(l => l.status !== "REJECTED" && l.startDate <= form.endDate && l.endDate >= form.startDate) ?? null, [history, days, types.length, form.startDate, form.endDate]);
   const sorted = useMemo(() => [...history].sort((a, b) => b.startDate.localeCompare(a.startDate)), [history]);
 
   const submit = async (e: FormEvent) => {
@@ -52,12 +82,13 @@ export default function ApplyLeave() {
     if (form.startDate && form.endDate) { const r = v.dateRange(form.startDate, form.endDate); if (r) next.endDate = r; }
     setErrors(next);
     if (v.hasErrors(next)) return;
+    if (types.length && preview && !preview.fits) { setFormError(preview.problem || "This request can't go ahead."); return; }
     setSaving(true);
     try {
-      await axiosInstance.post("/api/leaves", { ...form, reason: form.reason.trim() });
+      await axiosInstance.post("/api/leaves", { ...form, empId: Number(form.empId), leaveTypeId: form.leaveTypeId ? Number(form.leaveTypeId) : undefined, reason: form.reason.trim() });
       toast.success("Leave request sent. You'll be notified when it's decided.");
       setForm(f => ({ ...f, startDate: "", endDate: "", reason: "" }));
-      void loadHistory();
+      void loadHistory(); void loadBalances();
     } catch (err) { setFormError(errorMessage(err, "We couldn't send your leave request. Please try again.")); }
     finally { setSaving(false); }
   };
@@ -65,6 +96,16 @@ export default function ApplyLeave() {
   return (
     <div>
       <PageHeader title="Apply for leave" subtitle="Send a request to the person who approves your leave." />
+      {balances.length > 0 && (
+        <div className="lp-bal" style={{ marginBottom: 16 }}>
+          {balances.map(b => (
+            <div className="lp-card" key={b.leaveTypeId} style={{ ["--lc" as string]: b.color || "var(--accent)" }}>
+              <span>{b.name}</span>
+              <strong>{b.available == null ? "No limit" : fmtDays(b.available)}</strong>
+              <small>{b.available == null ? `${fmtDays(b.used)} taken this year` : `of ${fmtDays(b.allowance + b.carriedForward + b.adjustments)} days · ${fmtDays(b.used)} taken${b.pending ? ` · ${fmtDays(b.pending)} pending` : ""}`}</small>
+            </div>))}
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.2fr)", gap: 16, alignItems: "start" }} className="lv-grid">
         <Card pad={false}>
           <CardHeader title="New request" />
@@ -75,6 +116,13 @@ export default function ApplyLeave() {
                 <Input value={form.empId} inputMode="numeric" onChange={e => setForm({ ...form, empId: e.target.value })} />
               </Field>
             )}
+            {types.length > 0 && (
+              <Field label="Leave type" required>
+                <Select value={form.leaveTypeId} onChange={e => setForm({ ...form, leaveTypeId: e.target.value })}>
+                  {types.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </Select>
+              </Field>
+            )}
             <div className="tn-form-grid">
               <Field label="From" required error={errors.startDate}>
                 <Input type="date" min={today} value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value, endDate: form.endDate && form.endDate < e.target.value ? e.target.value : form.endDate })} />
@@ -83,7 +131,10 @@ export default function ApplyLeave() {
                 <Input type="date" min={form.startDate || today} value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} />
               </Field>
             </div>
-            {days > 0 && <div style={{ fontSize: 13, color: "var(--text-2)" }}><b>{days}</b> calendar day{days === 1 ? "" : "s"} requested.</div>}
+            {preview ? (
+              preview.problem ? <Alert tone="warning">{preview.problem}</Alert>
+                : <div className="lp-preview"><b>{fmtDays(preview.days)}</b> working day{preview.days === 1 ? "" : "s"} (weekends and holidays excluded){preview.available != null && <> · <b>{fmtDays(preview.available - preview.days)}</b> left after this</>}.</div>
+            ) : days > 0 && !types.length && <div style={{ fontSize: 13, color: "var(--text-2)" }}><b>{days}</b> calendar day{days === 1 ? "" : "s"} requested.</div>}
             {overlap && <Alert tone="warning">This overlaps a {LABEL[overlap.status].toLowerCase()} request ({pretty(overlap.startDate)} to {pretty(overlap.endDate)}). You can still send it.</Alert>}
             <Field label="Reason" required error={errors.reason}>
               <Textarea rows={4} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} placeholder="A short note for the person approving" maxLength={500} />
@@ -102,7 +153,7 @@ export default function ApplyLeave() {
                 {sorted.map(l => (
                   <li key={l.id} style={{ padding: "12px 20px", display: "flex", gap: 12, alignItems: "flex-start" }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, color: "var(--text-1)", fontSize: 13.5 }}>{pretty(l.startDate)} to {pretty(l.endDate)} <span style={{ fontWeight: 400, color: "var(--text-3)" }}>· {dayCount(l.startDate, l.endDate)} day{dayCount(l.startDate, l.endDate) === 1 ? "" : "s"}</span></div>
+                      <div style={{ fontWeight: 600, color: "var(--text-1)", fontSize: 13.5 }}>{pretty(l.startDate)} to {pretty(l.endDate)} <span style={{ fontWeight: 400, color: "var(--text-3)" }}>· {l.days != null ? `${fmtDays(l.days)} working` : dayCount(l.startDate, l.endDate)} day{(l.days ?? dayCount(l.startDate, l.endDate)) === 1 ? "" : "s"}{l.leaveTypeId && types.find(t => t.id === l.leaveTypeId) ? ` · ${types.find(t => t.id === l.leaveTypeId)!.name}` : ""}</span></div>
                       {l.reason && <div style={{ fontSize: 12.5, color: "var(--text-3)", marginTop: 2, overflowWrap: "anywhere" }}>{l.reason.length > 80 ? `${l.reason.slice(0, 80)}…` : l.reason}</div>}
                     </div>
                     <Badge tone={TONE[l.status]} dot>{LABEL[l.status]}</Badge>

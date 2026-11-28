@@ -33,6 +33,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(LazyInitializationException.class)
     public ResponseEntity<?> handleLazyInit(LazyInitializationException e) {
         // Should be rare now (see UserRepository's JOIN FETCH queries and
@@ -59,7 +61,7 @@ public class GlobalExceptionHandler {
     // e.g. ?status=NOPE on a filter: the client sent a value the parameter cannot take.
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<?> handleBadParameter(MethodArgumentTypeMismatchException e) {
-        return error(HttpStatus.BAD_REQUEST, "Invalid value for '" + e.getName() + "'.");
+        return error(HttpStatus.BAD_REQUEST, "That request wasn't valid. Please refresh the page and try again.");
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
@@ -87,6 +89,32 @@ public class GlobalExceptionHandler {
                        com.tenemsa.platform.ai.exception.AiOutputException.class})
     public ResponseEntity<?> handleAiFailure(RuntimeException e) {
         return error(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    // ---- Sign-in protection: human check, one-time codes, lockout ----
+    @ExceptionHandler(com.tenemsa.platform.security.captcha.HumanCheckException.class)
+    public ResponseEntity<?> handleHumanCheck(com.tenemsa.platform.security.captcha.HumanCheckException e) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", 400);
+        body.put("message", e.getMessage());
+        body.put("humanCheck", true);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(com.tenemsa.platform.auth.service.ChallengeException.class)
+    public ResponseEntity<?> handleChallenge(com.tenemsa.platform.auth.service.ChallengeException e) {
+        return error(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(com.tenemsa.platform.auth.service.TooManyAttemptsException.class)
+    public ResponseEntity<?> handleLockout(com.tenemsa.platform.auth.service.TooManyAttemptsException e) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", 429);
+        body.put("message", e.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.getRetryAfterSeconds())).body(body);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -117,12 +145,21 @@ public class GlobalExceptionHandler {
     // land here as a 400 rather than a raw 500 stack trace.
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntimeException(RuntimeException e) {
-        return error(HttpStatus.BAD_REQUEST, e.getMessage() != null ? e.getMessage() : "Request failed.");
+        // Only exceptions our own code throws on purpose (JDK basics or any com.tenemsa type) carry a message written for people.
+        // Anything else (database, framework, null pointer...) can contain table names, SQL or
+        // class names, so it is logged for us and the user gets a neutral message.
+        Class<?> type = e.getClass();
+        boolean intentional = type == RuntimeException.class || type == IllegalArgumentException.class || type == IllegalStateException.class
+                || type.getName().startsWith("com.tenemsa."); // our own exception types (PlanLimit, Billing, Invitation...) always carry a message written for people
+        if (intentional && e.getMessage() != null) return error(HttpStatus.BAD_REQUEST, e.getMessage());
+        log.error("Unexpected error", e);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Please try again in a moment.");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleUnexpected(Exception e) {
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. This has been logged.");
+        log.error("Unexpected error", e);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Please try again in a moment.");
     }
 
     private ResponseEntity<?> error(HttpStatus status, String message) {

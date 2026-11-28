@@ -221,3 +221,28 @@ Saved AI chats. `ai_conversations(company_id, user_id, kind, title, created_at, 
 ## V16: connected apps
 
 `company_apps` (which apps a company allows; off by default) and `connections` (one row per person per app; tokens encrypted; unique on company, user, provider).
+
+## Migrations V17 to V34 (summary)
+Each exists for PostgreSQL and MySQL under `backend/src/main/resources/db/migration/`. Details of every table are in the document for its feature.
+
+| Version | Adds | Read |
+|---|---|---|
+| V17-V19 | sign-in protection, per-company settings, feedback | [security.md](security.md), [feedback.md](feedback.md) |
+| V20 | feedback inbox | [feedback.md](feedback.md) |
+| V21 | leave types, holidays, balances | [leave-policy.md](leave-policy.md) |
+| V22 | departments, onboarding checklists | [org-onboarding.md](org-onboarding.md) |
+| V23 | timesheets, estimates | [time-tracking.md](time-tracking.md) |
+| V24 | goals, reviews, one-to-ones, peer feedback | [performance.md](performance.md) |
+| V25 | tickets, assets | [helpdesk-assets.md](helpdesk-assets.md) |
+| V26 | openings, candidates, interview feedback | [recruitment.md](recruitment.md) |
+| V27 | payroll | [payroll.md](payroll.md) |
+| V28 | payment gateway columns, company connections | [billing.md](billing.md), [connections.md](connections.md) |
+| V29 | interviews and scorecards | [interviews.md](interviews.md) |
+| V30 | agent proposals | [agent.md](agent.md) |
+| V31 | candidate CVs | [recruitment.md](recruitment.md) |
+| V32 | project members, members-only projects | [project-roles.md](project-roles.md) |
+| V33 | `companies.jobs_listed` | [jobs-board.md](jobs-board.md) |
+| V35 | `payroll_settings.lop_for_absence`, `employee_exits` | [workflow-links.md](workflow-links.md) |
+| V34 | job pay and work mode, `job_alerts` | [jobs-board.md](jobs-board.md) |
+
+Status of checking: V1-V35 were applied in order on PostgreSQL 16 without errors. The MySQL versions from V19 on have not been run against a real MySQL server yet; do that once before choosing MySQL for production. Set `DDL_AUTO=validate` in production so Hibernate only checks the schema and Flyway is the only thing that changes it.

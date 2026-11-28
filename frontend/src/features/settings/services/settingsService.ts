@@ -1,3 +1,7 @@
+/**
+ * API client for account security: change password and list or revoke signed-in devices. Changing the password signs out every other device
+ * (this device's refresh token is sent so it stays signed in).
+ */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import { getRefreshToken } from "../../../shared/lib/authStorage";
 

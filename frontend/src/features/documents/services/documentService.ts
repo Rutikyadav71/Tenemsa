@@ -1,3 +1,7 @@
+/**
+ * API client for stored documents (/api/documents): list by category, upload, delete and download.
+ * Downloads go through the authenticated client because the file needs the sign-in token, then are saved from memory.
+ */
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type { DocCategory, DocVisibility, StoredDocument } from "../../../shared/types/models";
 

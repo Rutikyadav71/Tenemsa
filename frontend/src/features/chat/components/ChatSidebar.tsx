@@ -1,3 +1,7 @@
+/**
+ * Chat contact list: admins and employees from /api/chat-users (excluding yourself) with a search box, last-message preview and unread count.
+ * Previews and unread counts are rebuilt from each conversation's history whenever the chat page signals a refresh.
+ */
 import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 import axiosInstance from "../../../shared/api/axiosInstance";
 import type { ChatMessage, ChatRoleTag, ChatUser } from "../../../shared/types/models";

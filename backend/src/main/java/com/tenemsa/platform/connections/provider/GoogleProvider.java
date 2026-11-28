@@ -26,7 +26,7 @@ public abstract class GoogleProvider implements ConnectorProvider {
     public String authorizeUrl(String redirectUri, String state, String pkceChallenge) {
         return "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=" + enc(clientId)
                 + "&redirect_uri=" + enc(redirectUri) + "&scope=" + enc("openid email " + scope())
-                + "&access_type=offline&prompt=consent&code_challenge=" + enc(pkceChallenge) + "&code_challenge_method=S256&state=" + enc(state);
+                + "&access_type=offline&prompt=select_account%20consent&code_challenge=" + enc(pkceChallenge) + "&code_challenge_method=S256&state=" + enc(state);
     }
 
     @Override

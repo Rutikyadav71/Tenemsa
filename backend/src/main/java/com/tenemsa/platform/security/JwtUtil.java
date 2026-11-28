@@ -11,6 +11,10 @@ import org.springframework.stereotype.Component;
 import java.security.Key;
 import java.util.Date;
 
+/**
+ * Creates and reads signed access tokens. The company id is embedded as a claim so every request carries its tenant.
+ * The signing secret comes from jwt.secret (JWT_SECRET) and must never be hardcoded; lifetime defaults to one hour.
+ */
 @Component
 public class JwtUtil {
 
@@ -64,6 +68,11 @@ public class JwtUtil {
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
+    }
+
+    /** When the token was issued; used to honour "sign out everywhere" on access tokens. */
+    public Date extractIssuedAt(String token) {
+        return extractClaims(token).getIssuedAt();
     }
 
     public String extractRole(String token) {

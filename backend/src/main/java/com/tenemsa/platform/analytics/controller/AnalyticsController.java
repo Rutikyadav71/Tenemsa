@@ -8,6 +8,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Analytics endpoints. The overview needs report:view:company (Owner, Admin, HR) or report:view:team, where a manager only sees their own teams.
+ * The personal summary is open to every signed-in user.
+ */
 @RestController
 @RequestMapping("/api/analytics")
 public class AnalyticsController {

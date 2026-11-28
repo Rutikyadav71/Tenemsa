@@ -1,3 +1,4 @@
+/** Kanban board for one project with drag-to-change-status, sprint/search/my-issues filters, issue details with comments, and AI actions (need ai:use). Owner, Admin and Manager can edit the project and any issue; archived projects are read-only. */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -11,6 +12,7 @@ import type {
   Issue, IssueComment, IssueInput, IssuePriority, IssueStatus, IssueType, Person, Project, Sprint,
 } from "../../../shared/types/models";
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Select, SkeletonList, Textarea, useConfirm } from "../../../shared/ui";
+import MembersModal from "./MembersModal";
 import "./projects.css";
 
 const COLUMNS: { status: IssueStatus; label: string }[] = [
@@ -63,6 +65,7 @@ export default function ProjectBoardPage() {
     }
   };
 
+  const [membersOpen, setMembersOpen] = useState(false);
   useEffect(() => { reload(); listPeople().then(setPeople).catch(() => {}); }, [projectId]);
 
   const activeSprint = sprints.find(s => s.status === "ACTIVE") || null;
@@ -125,6 +128,7 @@ export default function ProjectBoardPage() {
         actions={<>
           <Button onClick={() => navigate(`${base}/projects`)}>All projects</Button>
           <Button onClick={() => navigate(`${base}/projects/${project.id}/backlog`)}>Backlog &amp; sprints</Button>
+          <Button onClick={() => setMembersOpen(true)}>Members</Button>
           {canManage && <Button onClick={toggleArchive}>{archived ? "Unarchive" : "Archive"}</Button>}
           {canManage && archived && <Button variant="danger" onClick={removeProject}>Delete</Button>}
           {can("ai:use") && <Button onClick={() => setAiReport(true)}>AI report</Button>}
@@ -191,6 +195,7 @@ export default function ProjectBoardPage() {
           onSaved={saved => { setOpen(saved); setIssues(cur => cur.map(i => (i.id === saved.id ? saved : i))); }}
           onDeleted={async () => { setOpen(null); await reload(); }} />
       )}
+      {membersOpen && <MembersModal projectId={project.id} people={people} onClose={() => setMembersOpen(false)} onChanged={() => undefined} />}
     </div>
   );
 }

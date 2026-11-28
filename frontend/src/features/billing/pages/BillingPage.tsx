@@ -1,9 +1,14 @@
+/**
+ * Plan and billing page: current plan, usage against the plan limits, AI token top-ups, billing details and payment history.
+ * Everyone with access can see it, but only users with the subscription:manage permission (the owner) can change plan, cancel or buy top-ups.
+ * After a hosted payment page redirects back it re-syncs and polls briefly while the gateway webhook lands.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, SkeletonList, useConfirm, useToast } from "../../../shared/ui";
 import { can } from "../../../shared/lib/roles";
 import { errorMessage } from "../../../shared/lib/errors";
 import {
-  cancelSubscription, changePlan, getBilling, getDetails, getUsage, openCheckout, openTopupCheckout, rupees, saveDetails, startCheckout,
+  cancelSubscription, changePlan, syncBilling, getBilling, getDetails, getUsage, openCheckout, openTopupCheckout, rupees, saveDetails, startCheckout,
   startTopup, tokens, usageCsv, verifyPayment, verifyTopup,
   type BillingDetails, type BillingOverview, type PlanView, type TopupPack, type Usage,
 } from "../services/billingService";
@@ -101,10 +106,33 @@ export default function BillingPage() {
   const load = useCallback(() => { setError(""); getBilling().then(setO).catch(e => setError(errorMessage(e, "We couldn't load billing."))); }, []);
   useEffect(load, [load]);
 
+  // Coming back from a hosted payment page (?paid=1 or ?topup=1): refresh now, then check again while the gateway's webhook lands.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.get("paid") && !q.get("topup")) return;
+    const topup = !!q.get("topup");
+    window.history.replaceState(null, "", window.location.pathname);
+    let tries = 0, stop = false;
+    const tick = async () => {
+      try {
+        const fresh = await syncBilling();
+        if (stop) return;
+        setO(fresh);
+        const done = topup ? fresh.topups.length > 0 : fresh.subscription !== null;
+        if (done) { toast.success(topup ? "Your tokens were added." : `You are now on the ${fresh.currentPlan} plan.`); return; }
+      } catch { /* try again */ }
+      if (++tries < 8 && !stop) setTimeout(tick, 3000);
+    };
+    tick();
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const buy = async (p: PlanView) => {
     setBusy(p.code); setNotice("");
     try {
       const c = await startCheckout(p.code);
+      if (c.mode === "REDIRECT") { window.location.href = c.url; return; }   // the gateway's own page takes the payment
       const res = await openCheckout(c, { name: localStorage.getItem("name") || undefined, email: localStorage.getItem("email") || undefined });
       if (res) {
         setO(await verifyPayment({ paymentId: res.razorpay_payment_id, subscriptionId: res.razorpay_subscription_id, signature: res.razorpay_signature }));
@@ -115,9 +143,9 @@ export default function BillingPage() {
   };
 
   const switchTo = async (p: PlanView) => {
-    if (!await confirm({ title: `Switch to ${p.name}?`, message: `The change takes effect at your next renewal (${sub?.renewsOn ?? "the end of this period"}). Until then you stay on your current plan and are charged the same.`, confirmLabel: "Schedule the change" })) return;
+    if (!await confirm({ title: `Switch to ${p.name}?`, message: o?.gateway?.code === "STRIPE" ? "The change takes effect now. Stripe charges or credits the difference for the rest of this period." : `The change takes effect at your next renewal (${sub?.renewsOn ?? "the end of this period"}). Until then you stay on your current plan and are charged the same.`, confirmLabel: o?.gateway?.code === "STRIPE" ? "Switch now" : "Schedule the change" })) return;
     setBusy(p.code); setNotice("");
-    try { setO(await changePlan(p.code)); toast.success(`You will move to ${p.name} at the next renewal.`); }
+    try { setO(await changePlan(p.code)); toast.success(o?.gateway?.code === "STRIPE" ? `You are now on the ${p.name} plan.` : `You will move to ${p.name} at the next renewal.`); }
     catch (e) { setNotice(errorMessage(e, "We couldn't schedule the change.")); }
     finally { setBusy(null); }
   };
@@ -126,6 +154,7 @@ export default function BillingPage() {
     setBusy("topup:" + k.code); setNotice("");
     try {
       const c = await startTopup(k.code);
+      if (c.mode === "REDIRECT") { window.location.href = c.url; return; }
       const res = await openTopupCheckout(c, { name: localStorage.getItem("name") || undefined, email: localStorage.getItem("email") || undefined });
       if (res) {
         setO(await verifyTopup({ orderId: res.razorpay_order_id, paymentId: res.razorpay_payment_id, signature: res.razorpay_signature }));
