@@ -50,7 +50,7 @@ jobs:
         run: |
           echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           echo "image=${IMAGE,,}" >> "$GITHUB_OUTPUT"      # registry names must be lower-case
-      - uses: docker/setup-qemu-action@v3                  # lets this runner build for the Oracle Arm server
+      - uses: docker/setup-qemu-action@v4                  # lets this runner build for the Oracle Arm server
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
