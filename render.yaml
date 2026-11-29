@@ -1,0 +1,44 @@
+# Render Blueprint: describes the API service so it can be created in one click (New > Blueprint).
+# It runs the SAME image the pipeline builds and tests (ghcr.io), instead of building again on Render.
+# The pipeline tells Render which image tag to run (deploy hook), so autodeploy is off.
+# Database: Neon (free PostgreSQL), not Render's own free database, which expires after 30 days.
+# Step by step: docs/deploy-render.md
+services:
+  - type: web
+    name: tenemsa-api
+    runtime: image
+    image:
+      url: ghcr.io/rutikyadav71/tenemsa-backend:latest   # use your GitHub name in lower case
+    plan: free
+    region: singapore              # closest Render region to India; pick the same area for Neon
+    healthCheckPath: /api/live     # does not touch the database, so Neon can sleep
+    autoDeployTrigger: "off"
+    envVars:
+      - { key: SPRING_PROFILES_ACTIVE, value: postgres }
+      - { key: FLYWAY_ENABLED,   value: "true" }
+      - { key: DDL_AUTO,         value: validate }
+      - { key: RATE_LIMIT_TRUST_PROXY, value: "true" }   # Render's proxy sets the real client address
+      # Free instance has 512 MB: keep Java small and leave room for the system.
+      - { key: JAVA_OPTS, value: "-Xmx320m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1" }
+      # Neon sleeps when idle: keep few connections, drop idle ones fast, never hold a stale one.
+      - { key: DB_PARAMS, value: "?sslmode=require" }
+      - { key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE, value: "5" }
+      - { key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE,      value: "0" }
+      - { key: SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT,      value: "30000" }
+      - { key: SPRING_DATASOURCE_HIKARI_MAX_LIFETIME,      value: "240000" }
+      # From the Neon dashboard (direct connection, not the "pooled" one).
+      - { key: DB_HOST,           sync: false }
+      - { key: DB_NAME,           sync: false }
+      - { key: DATABASE_USERNAME, sync: false }
+      - { key: DATABASE_PASSWORD, sync: false }
+      - { key: DB_PORT,           value: "5432" }
+      # Secrets and addresses you type in once in the Render dashboard.
+      - { key: JWT_SECRET,           sync: false }
+      - { key: FRONTEND_URL,         sync: false }
+      - { key: BACKEND_URL,          sync: false }
+      - { key: CORS_ALLOWED_ORIGINS, sync: false }
+      # Required to exist (empty = feature off). Fill in only the features you use; the full list is in docs/deployment.md.
+      - { key: MAIL_HOST,     value: "" }
+      - { key: MAIL_PORT,     value: "587" }
+      - { key: SMTP_USERNAME, value: "" }
+      - { key: SMTP_PASSWORD, value: "" }

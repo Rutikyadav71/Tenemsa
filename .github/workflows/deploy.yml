@@ -1,0 +1,194 @@
+# CD: ships a merged change to production.
+#
+#   merge to main -> checks again -> build + publish the backend image -> WAIT for your approval
+#                 -> deploy backend to the server (auto-rollback if unhealthy) -> deploy frontend to Cloudflare Pages
+#
+# Two backend targets, chosen by the repository variable DEPLOY_TARGET:
+#   oracle (default) -> Oracle Cloud server over SSH   (docs/deploy-oracle.md)
+#   render           -> Render + Neon via deploy hook  (docs/deploy-render.md)
+# The website always goes to Cloudflare Pages.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: "Emergency rollback: image tag to run (for example sha-1a2b3c4). Leave empty for a normal deploy."
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false   # never stop a deploy half-way
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/tenemsa-backend
+
+jobs:
+  checks:
+    name: Checks
+    if: ${{ inputs.rollback_to == '' || inputs.rollback_to == null }}
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Build and publish backend image
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "image=${IMAGE,,}" >> "$GITHUB_OUTPUT"      # registry names must be lower-case
+      - uses: docker/setup-qemu-action@v3                  # lets this runner build for the Oracle Arm server
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+  backend:
+    name: Deploy backend
+    needs: image
+    # Runs also for a manual rollback (image is skipped then), but not if something earlier failed.
+    if: ${{ always() && vars.DEPLOY_TARGET != 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # "production" is configured in the repo with Required reviewers = you.
+    # The job pauses here until you press Approve in the GitHub UI.
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Work out which image to run
+        id: pick
+        run: |
+          TAG="${{ inputs.rollback_to }}"
+          if [ -z "$TAG" ]; then TAG="${{ needs.image.outputs.tag }}"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag: $TAG"
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts       # pinned server identity, protects against a fake server
+      - name: Copy deploy scripts to the server
+        run: |
+          scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes deploy/compose.prod.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/restore.sh \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/tenemsa/"
+      - name: Deploy (pull, restart, health-check, roll back on failure)
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE_LC="$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')"
+          # The registry token goes in through stdin, so it never appears in a process list or a log.
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+            "cd /opt/tenemsa && chmod +x *.sh && REGISTRY_USER='${{ github.actor }}' IMAGE='${IMAGE_LC}' ./deploy.sh '${{ steps.pick.outputs.tag }}'"
+
+  backend-render:
+    name: Deploy backend (Render)
+    needs: image
+    if: ${{ always() && vars.DEPLOY_TARGET == 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    steps:
+      - name: Work out which image to run
+        id: pick
+        run: |
+          TAG="${{ inputs.rollback_to }}"
+          if [ -z "$TAG" ]; then TAG="${{ needs.image.outputs.tag }}"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "image=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      # Render pulls the image from ghcr.io, so the package must be Public (docs/deploy-render.md, step 2).
+      - name: Tell Render to run this image
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          IMG="${{ steps.pick.outputs.image }}:${{ steps.pick.outputs.tag }}"
+          echo "Deploying $IMG"
+          curl -fsS -G --data-urlencode "imgURL=$IMG" "$HOOK" | sed 's/"key=[^"]*"//g'
+      # A free Render service starts slowly (about 2 to 5 minutes) because Spring Boot and 35 migrations run on a tiny CPU.
+      - name: Wait until the new version answers
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -m 10 "${{ vars.API_URL }}/api/live" >/dev/null 2>&1; then
+              echo "Answering after about $((i*15))s"; exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The API did not answer within 15 minutes. Open the Render dashboard > Logs. To go back: run this workflow with rollback_to = an older sha- tag."; exit 1
+      - name: Check the database connection too
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS -m 20 "${{ vars.API_URL }}/api/health" | grep -q '"database":"UP"'; then echo "Database UP"; exit 0; fi
+            sleep 10   # a sleeping Neon database needs a moment to wake
+          done
+          echo "::error::The API is up but cannot reach the database. Check DB_HOST, DATABASE_USERNAME and DATABASE_PASSWORD in Render."; exit 1
+
+  frontend:
+    name: Deploy frontend
+    # Only after the backend is live, so the website never calls an API that is not there yet.
+    needs: [backend, backend-render]
+    if: ${{ always() && (needs.backend.result == 'success' || needs.backend-render.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production-site
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ vars.API_URL }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+          VITE_LEGAL_NAME: ${{ vars.VITE_LEGAL_NAME }}
+          VITE_LEGAL_ADDRESS: ${{ vars.VITE_LEGAL_ADDRESS }}
+          VITE_GOVERNING_LAW: ${{ vars.VITE_GOVERNING_LAW }}
+          VITE_LEGAL_REVIEWED: ${{ vars.VITE_LEGAL_REVIEWED }}
+          VITE_APP_VERSION: sha-${{ github.sha }}
+        run: |
+          npm ci
+          npm run build
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: frontend
+          # `functions/` (sitemap and robots.txt) is picked up automatically from the folder this runs in.
+          command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=main --commit-dirty=true

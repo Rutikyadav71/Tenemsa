@@ -5,6 +5,9 @@ Start with [architecture.md](architecture.md): it has the pictures.
 ## Getting started
 - [README.md](../README.md): Project overview and quick start
 - [deployment.md](deployment.md): Run it, host it, environment variables, go-live
+- [deploy-oracle.md](deploy-oracle.md): Free, always-on production on Oracle Cloud + Cloudflare, step by step
+- [deploy-render.md](deploy-render.md): Fallback: free Render + Neon deployment through the same pipeline
+- [cicd.md](cicd.md): How a change goes from GitHub to production (tests, approval, rollback)
 - [release.md](release.md): Versioning, release checklist, known gaps
 - [seed-data.md](seed-data.md): Demo data for testing
 

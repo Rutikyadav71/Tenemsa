@@ -177,7 +177,8 @@ Issue create/update bodies also accept `storyPoints` (0-100) and `labels` (up to
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/api/health` | Public | Liveness check — returns `"OK"`. |
+| GET | `/api/health` | Public | Readiness: `{"status":"UP","database":"UP"}` (200) or 503 when the database cannot be reached. Used by deploys and Docker. |
+| GET | `/api/live` | Public | Liveness only, no database call: `{"status":"UP"}`. Used by uptime pingers and Render so a sleeping serverless database is not woken. |
 
 ## AI and meetings (Phase 6a)
 

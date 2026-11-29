@@ -3,6 +3,10 @@
 Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow [semantic versioning](docs/release.md).
 
 ## [1.0.0] - first release
+### Delivery
+- GitHub Actions: CI on every pull request (backend tests, frontend lint and build, migrations on PostgreSQL 16, Docker builds), approval-gated deploy with automatic rollback, tagged releases, monthly dependency updates.
+- Free production kit: Oracle Cloud server (Docker Compose, Caddy HTTPS, PostgreSQL), Cloudflare Pages website, nightly backups with off-server copy. See docs/deploy-oracle.md and docs/cicd.md.
+- Fallback target Render + Neon (`DEPLOY_TARGET=render`), database-free `/api/live` check, `DB_PARAMS` for SSL databases, nightly Neon backup. See docs/deploy-render.md.
 ### Platform
 - Multi-tenant workspaces with separated data, six roles and fine-grained permissions, audit log.
 - Hardened sign-in: short-lived tokens, rotating refresh, one-time codes, lockout, Google/GitHub/Microsoft sign-in, device list.

@@ -1,0 +1,46 @@
+# Nightly backup of the Neon database to Cloudflare R2 (only used with the Render + Neon setup).
+# Neon's free plan keeps just a short history, so this is your real safety net. Restore steps: docs/deploy-render.md.
+# Does nothing until the secrets below exist, so it is safe to leave in the repository.
+name: Backup Neon database
+
+on:
+  schedule:
+    - cron: "30 20 * * *"      # 02:00 India time (GitHub uses UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Skip quietly when the setup does not use Neon.
+    if: ${{ vars.DEPLOY_TARGET == 'render' }}
+    steps:
+      - name: Install PostgreSQL 16 client and rclone
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -y && sudo apt-get install -y postgresql-client-16 rclone
+      - name: Dump
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}   # postgresql://user:password@host/db?sslmode=require
+        run: |
+          F="tenemsa-neon-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+          pg_dump "$NEON_DATABASE_URL" --no-owner --clean --if-exists | gzip > "$F"
+          [ "$(stat -c %s "$F")" -gt 1000 ] || { echo "::error::Backup looks empty"; exit 1; }
+          echo "FILE=$F" >> "$GITHUB_ENV"
+      # Never upload the dump as a GitHub artifact: in a public repository artifacts are readable by others.
+      - name: Copy to Cloudflare R2 and keep 30 days
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          rclone copy "$FILE" r2:${{ vars.R2_BUCKET || 'tenemsa-backups' }} --s3-no-check-bucket
+          rclone delete r2:${{ vars.R2_BUCKET || 'tenemsa-backups' }} --min-age 30d || true
+          echo "Backed up $FILE"

@@ -23,6 +23,13 @@ class HealthTest {
     @Autowired ObjectMapper json;
 
     @Test
+    void liveAnswersWithoutTheDatabase() throws Exception {
+        MockHttpServletResponse res = mvc.perform(get("/api/live")).andReturn().getResponse();
+        assertThat(res.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(res.getContentAsString()).get("status").asText()).isEqualTo("UP");
+    }
+
+    @Test
     void reportsUpWithoutSigningIn() throws Exception {
         MockHttpServletResponse res = mvc.perform(get("/api/health")).andReturn().getResponse();
         assertThat(res.getStatus()).isEqualTo(200);

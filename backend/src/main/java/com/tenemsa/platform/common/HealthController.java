@@ -25,6 +25,16 @@ public class HealthController {
         this.jdbc = jdbc;
     }
 
+    /**
+     * "Is the process alive?" without touching the database. Uptime pingers and Render use this one,
+     * because a serverless database (Neon) goes to sleep when idle and a database check every few minutes would keep it awake
+     * and use up its free hours. /api/health stays the full check for deploys and Docker.
+     */
+    @GetMapping("/live")
+    public ResponseEntity<Map<String, String>> live() {
+        return ResponseEntity.ok(Map.of("status", "UP"));
+    }
+
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         Map<String, String> body = new LinkedHashMap<>();
