@@ -31,7 +31,7 @@ jobs:
       # Runs every test (H2 in-memory database). `verify` also builds the JAR, so a broken build fails here.
       - name: Run tests
         working-directory: backend
-        run: bash mvnw -B verify
+        run: bash ./mvnw -B verify
       - name: Keep test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -74,7 +74,7 @@ jobs:
         env:
           POSTGRES_DB: tenemsa
           POSTGRES_USER: tenemsa
-          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway database inside this job only, so no password to store
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U tenemsa -d tenemsa"
@@ -88,7 +88,7 @@ jobs:
           cache: maven
       - name: Build the JAR
         working-directory: backend
-        run: bash mvnw -B -q package -DskipTests
+        run: bash ./mvnw -B -q package -DskipTests
       - name: Start the app on PostgreSQL and wait for a healthy answer
         working-directory: backend
         env:
@@ -97,8 +97,7 @@ jobs:
           DB_PORT: "5432"
           DB_NAME: tenemsa
           DATABASE_USERNAME: tenemsa
-          DATABASE_PASSWORD: ci-only-password
-          JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret-ci-only-secret-0123456789
+          DATABASE_PASSWORD: ""
           FLYWAY_ENABLED: "true"
           DDL_AUTO: validate       # fails if a table or column does not match the code
           # These have no built-in default, so they must exist (empty = feature off), same as in docker-compose.
@@ -107,6 +106,7 @@ jobs:
           SMTP_USERNAME: ""
           SMTP_PASSWORD: ""
         run: |
+          export JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')"   # made fresh for this run, never stored
           java -jar target/*.jar > app.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; then
