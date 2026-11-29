@@ -179,7 +179,7 @@ Ideas, not commitments:
 - **Billing and plans:** subscription tiers, per-company limits (the `subscription:manage` permission already exists).
 - **Platform admin (SUPER_ADMIN):** manage tenants, usage, support access.
 - **Object storage** for files instead of database storage, with virus scanning.
-- **DevOps:** Docker Compose for the whole stack, CI on every push, monitoring, backups.
+- **DevOps:** done: Docker Compose, CI, approved automatic deploys, nightly backups ([cicd.md](cicd.md)). Still open: error tracking, zero-downtime deploys.
 - **Leave predictor** (`ml-service`), when you decide to resume it.
 - **Quality:** frontend tests, end-to-end tests with the seed data, load tests on attendance and audit queries.
 
@@ -232,7 +232,7 @@ Round twelve (same phase, stage 9): **payroll for India**: salary structures, PF
 Ordered by how much they matter before and just after launch. Ideas, not commitments.
 
 **Before real customers**
-1. **CI on every push:** backend tests, frontend type-check and build, and a short browser smoke test (the route sweep from Phase 11 can be turned into one).
+1. **CI on every push:** done in Phase 12 (backend tests, frontend lint and build, migrations on real PostgreSQL, Docker builds; see [cicd.md](cicd.md)). Still to add: a short browser smoke test (the route sweep from Phase 11 can be turned into one).
 2. **Backups, monitoring and error tracking:** automatic database backups with a tested restore, uptime checks on `/api/health`, and an error tracker for both backend and website.
 3. **Tests against the real database:** run the backend tests on PostgreSQL (Testcontainers) as well as H2; so far SQL has only been proven on H2 and by hand.
 4. **Legal and compliance:** lawyer review of Privacy and Terms, data export and deletion for a company, a short data-processing note for customers.

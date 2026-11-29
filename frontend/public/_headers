@@ -1,0 +1,14 @@
+# Cloudflare Pages reads this file: the same protections and caching rules as nginx.conf gives the Docker build.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Built files have a hash in their name, so they can be kept for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The app shell must never be cached, so a new release shows up immediately.
+/index.html
+  Cache-Control: no-cache

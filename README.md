@@ -77,7 +77,7 @@ cd frontend && npm run lint && npm run build
 |---|---|
 | understand the whole system | [docs/architecture.md](docs/architecture.md) (12 diagrams) |
 | see every document | [docs/README.md](docs/README.md) |
-| deploy to production | [docs/deployment.md](docs/deployment.md) and [docs/release.md](docs/release.md) |
+| deploy to production, free and always on | [docs/deploy-oracle.md](docs/deploy-oracle.md), [docs/cicd.md](docs/cicd.md), then [docs/release.md](docs/release.md) |
 | call the API | [docs/api.md](docs/api.md) |
 | understand the tables | [docs/database.md](docs/database.md) |
 | know who can do what | [docs/rbac-design.md](docs/rbac-design.md) |

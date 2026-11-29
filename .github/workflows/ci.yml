@@ -1,0 +1,138 @@
+# CI: runs on every pull request and every push to main.
+# Nothing is deployed from here. This only answers "is this change safe to merge?".
+# Branch protection on `main` makes all four jobs below mandatory, so a red check blocks the merge.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:        # lets deploy.yml reuse these same checks before it ships anything
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true   # a newer push to the same branch cancels the older run
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Runs every test (H2 in-memory database). `verify` also builds the JAR, so a broken build fails here.
+      - name: Run tests
+        working-directory: backend
+        run: bash mvnw -B verify
+      - name: Keep test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports
+          retention-days: 7
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      # `build` runs the TypeScript check first, then the production bundle.
+      - name: Type-check and build
+        working-directory: frontend
+        run: npm run build
+
+  migrations:
+    name: Database migrations on PostgreSQL 16
+    # The unit tests use an in-memory database; production uses PostgreSQL.
+    # This job starts the real app against a real, empty PostgreSQL and fails if any migration or table mapping is wrong.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: tenemsa
+          POSTGRES_USER: tenemsa
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tenemsa -d tenemsa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build the JAR
+        working-directory: backend
+        run: bash mvnw -B -q package -DskipTests
+      - name: Start the app on PostgreSQL and wait for a healthy answer
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: postgres
+          DB_HOST: localhost
+          DB_PORT: "5432"
+          DB_NAME: tenemsa
+          DATABASE_USERNAME: tenemsa
+          DATABASE_PASSWORD: ci-only-password
+          JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret-ci-only-secret-0123456789
+          FLYWAY_ENABLED: "true"
+          DDL_AUTO: validate       # fails if a table or column does not match the code
+          # These have no built-in default, so they must exist (empty = feature off), same as in docker-compose.
+          MAIL_HOST: ""
+          MAIL_PORT: "587"
+          SMTP_USERNAME: ""
+          SMTP_PASSWORD: ""
+        run: |
+          java -jar target/*.jar > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; then
+              echo "App is healthy on PostgreSQL after ${i}x3s"; exit 0
+            fi
+            sleep 3
+          done
+          echo "App did not become healthy. Last log lines:"; tail -n 80 app.log; exit 1
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/dockerfile
+          push: false
+          cache-from: type=gha,scope=backend
+      - name: Build frontend image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: false
+          cache-from: type=gha,scope=frontend

@@ -2,6 +2,8 @@
 
 This project is built with a student/portfolio cost constraint in mind — every recommendation here prioritizes free tiers and open-source self-hosting over paid services. See [`docs/roadmap.md`](roadmap.md) for the DevOps phase this will eventually formalize into Docker Compose + CI/CD.
 
+> **Production, free and always on:** the recommended route is an Oracle Cloud Always Free server for the API and PostgreSQL, Cloudflare Pages for the website and GitHub Actions for tested, approved, automatic deploys. Follow [deploy-oracle.md](deploy-oracle.md); how the pipeline works is in [cicd.md](cicd.md). If Oracle is not possible, [deploy-render.md](deploy-render.md) does the same with Render + Neon (read its limits first). The sections below describe the pieces and the other options (Render, Neon and so on).
+
 ## Environment variables
 
 ### Backend (`backend/.env`, see `backend/.env.example`)
@@ -13,6 +15,7 @@ This project is built with a student/portfolio cost constraint in mind — every
 | `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Yes | |
 | `JWT_SECRET` | Yes | Generate with `openssl rand -base64 64`. The app **refuses to start** without this — that's intentional. Never commit a real value. |
 | `JWT_EXPIRATION_MS` | No | Access token lifetime, defaults to 900,000 (15 minutes). Sessions are kept alive by rotating refresh tokens (`REFRESH_TOKEN_EXPIRATION_DAYS`, `REMEMBER_ME_EXPIRATION_DAYS`). |
+| `DB_PARAMS` | No | Extra JDBC options appended to the database address, for example `?sslmode=require` for Neon. Empty by default. |
 | `CORS_ALLOWED_ORIGINS` | No | Comma-separated. Defaults to `http://localhost:5173,https://ry-ems.vercel.app` — update once you have your own deployed frontend URL. |
 | `MAIL_HOST`, `MAIL_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Only if `app.email.enabled=true` | Welcome emails on employee creation. |
 | `RATE_LIMIT_ENABLED` | No | Defaults to `true`. Per-IP limits on sign-in, registration, workspace lookup, password-reset mail and invitation links (see architecture doc). |
@@ -45,6 +48,8 @@ Free-tier options that work with a Spring Boot app this size:
 - **Fly.io** — works well for containerized Spring Boot, has a free allowance.
 
 ## Frontend hosting
+
+Recommended: **Cloudflare Pages**, deployed by the pipeline ([deploy-oracle.md](deploy-oracle.md) step 8). `frontend/public/_headers` carries the security headers and cache rules that `nginx.conf` gives the Docker build, and `frontend/functions/` serves `/sitemap.xml` and `/robots.txt` (set `API_ORIGIN` in the Pages project). Vercel's free Hobby plan is for non-commercial use only. Otherwise:
 
 Static build (`npm run build` → `dist/`) deploys to any static host. `vercel.json` is already present, so Vercel is the path of least resistance, but Netlify/Cloudflare Pages work identically for a Vite SPA.
 

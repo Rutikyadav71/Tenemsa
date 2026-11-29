@@ -1,0 +1,26 @@
+# HTTPS front door for the API. Caddy fetches a free Let's Encrypt certificate for API_DOMAIN by itself.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Real-time chat (WebSocket) passes through this same rule; no extra setting is needed.
+	reverse_proxy backend:8080 {
+		health_uri /api/health
+		health_interval 15s
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Bigger than the app's own upload limit, so the app (not the proxy) gives the friendly error.
+	request_body {
+		max_size 25MB
+	}
+}

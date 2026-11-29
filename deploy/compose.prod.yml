@@ -1,0 +1,69 @@
+# Production stack for the Oracle Cloud server. Lives in /opt/tenemsa next to .env.prod.
+#   caddy   -> the only thing exposed to the internet (80/443); gets and renews the HTTPS certificate itself
+#   backend -> the Spring Boot API (image pulled from GitHub's registry, never built on the server)
+#   db      -> PostgreSQL 16; reachable only from the backend, never from outside
+# Deployed by deploy.sh (called from the GitHub deploy workflow). You rarely run this by hand.
+name: tenemsa
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-tenemsa}
+      POSTGRES_USER: ${DATABASE_USERNAME:-tenemsa}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env.prod}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME:-tenemsa} -d ${DB_NAME:-tenemsa}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [internal]
+
+  backend:
+    image: ${IMAGE:?IMAGE is set by deploy.sh}:${TAG:?TAG is set by deploy.sh}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: db
+      DB_PORT: "5432"
+      FLYWAY_ENABLED: "true"
+      DDL_AUTO: validate               # production never changes tables by itself; only migrations do
+      RATE_LIMIT_TRUST_PROXY: "true"   # safe here: Caddy is the only way in and sets the real client address
+      # Leave room for the operating system, Caddy and PostgreSQL. Raise it if the server has plenty of memory.
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=50 -XX:+UseSerialGC -Xss512k}
+    expose: ["8080"]
+    networks: [internal]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }   # logs rotate, they cannot fill the disk
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env.prod}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.prod}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data          # keeps the certificate across restarts
+      - caddy-config:/config
+    networks: [internal]
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  internal:
