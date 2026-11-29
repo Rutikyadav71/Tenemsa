@@ -98,6 +98,7 @@ public class SecurityConfig {
                     "/login/oauth2/**",
                     "/ws/**",
                     "/api/health",
+                    "/api/live",
                     "/api/platform/auth/**",
                     "/api/billing/webhook/**",
                     "/api/connections/callback/**",
