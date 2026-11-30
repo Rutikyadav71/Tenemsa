@@ -180,8 +180,16 @@ jobs:
           VITE_LEGAL_ADDRESS: ${{ vars.VITE_LEGAL_ADDRESS }}
           VITE_GOVERNING_LAW: ${{ vars.VITE_GOVERNING_LAW }}
           VITE_LEGAL_REVIEWED: ${{ vars.VITE_LEGAL_REVIEWED }}
-          VITE_APP_VERSION: sha-${{ github.sha }}
         run: |
+          # The footer hides the version unless this has a value. Visitors do not see build details by default.
+          # To show it: add a repository variable SHOW_VERSION = true  (it then reads like v1.0.0 (f1e81cf)).
+          if [ "${{ vars.SHOW_VERSION }}" = "true" ]; then
+            POM="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' ../backend/pom.xml | sed -n 2p)"
+            export VITE_APP_VERSION="v${POM} (${GITHUB_SHA::7})"
+          else
+            export VITE_APP_VERSION=""
+          fi
+          echo "Site version shown: '${VITE_APP_VERSION}'"
           npm ci
           npm run build
       - name: Publish to Cloudflare Pages

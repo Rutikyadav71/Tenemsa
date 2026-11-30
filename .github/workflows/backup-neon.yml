@@ -1,6 +1,7 @@
 # Nightly backup of the Neon database to Cloudflare R2 (only used with the Render + Neon setup).
 # Neon's free plan keeps just a short history, so this is your real safety net. Restore steps: docs/deploy-render.md.
-# Does nothing until the secrets below exist, so it is safe to leave in the repository.
+# Off until you turn it on: add the repository variable BACKUP_NEON = true AFTER the secrets below exist
+# (NEON_DATABASE_URL, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT). Until then it is skipped, with no failure emails.
 name: Backup Neon database
 
 on:
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Skip quietly when the setup does not use Neon.
-    if: ${{ vars.DEPLOY_TARGET == 'render' }}
+    if: ${{ vars.DEPLOY_TARGET == 'render' && vars.BACKUP_NEON == 'true' }}
     steps:
       - name: Install PostgreSQL 16 client and rclone
         run: |

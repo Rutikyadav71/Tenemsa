@@ -3,17 +3,17 @@
 # Branch protection on `main` makes all four jobs below mandatory, so a red check blocks the merge.
 name: CI
 
+# Runs on pull requests (the checks that block a bad merge). deploy.yml runs the same checks again on main
+# through workflow_call, so there is no separate run on push (it would only repeat the work).
 on:
   pull_request:
-  push:
-    branches: [main]
-  workflow_call:        # lets deploy.yml reuse these same checks before it ships anything
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}   # github.workflow is the CALLER's name when deploy.yml uses this file, so the two never cancel each other
   cancel-in-progress: true   # a newer push to the same branch cancels the older run
 
 jobs:
