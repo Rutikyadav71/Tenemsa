@@ -28,6 +28,22 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      # The Maven wrapper downloads Maven from Maven Central. Keep that download between runs, and try it a few times,
+      # so a short Maven Central hiccup does not fail the whole check.
+      - name: Get Maven (cached, with retries)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Make sure Maven is downloaded
+        working-directory: backend
+        run: |
+          for i in 1 2 3 4 5; do
+            bash ./mvnw -B -v && exit 0
+            echo "Maven download failed (try $i of 5), waiting before the next try"
+            sleep $((i * 15))
+          done
+          exit 1
       # Runs every test (H2 in-memory database). `verify` also builds the JAR, so a broken build fails here.
       - name: Run tests
         working-directory: backend
@@ -86,6 +102,22 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      # The Maven wrapper downloads Maven from Maven Central. Keep that download between runs, and try it a few times,
+      # so a short Maven Central hiccup does not fail the whole check.
+      - name: Get Maven (cached, with retries)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Make sure Maven is downloaded
+        working-directory: backend
+        run: |
+          for i in 1 2 3 4 5; do
+            bash ./mvnw -B -v && exit 0
+            echo "Maven download failed (try $i of 5), waiting before the next try"
+            sleep $((i * 15))
+          done
+          exit 1
       - name: Build the JAR
         working-directory: backend
         run: bash ./mvnw -B -q package -DskipTests
