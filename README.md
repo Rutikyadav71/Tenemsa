@@ -93,4 +93,4 @@ cd frontend && npm run lint && npm run build
 
 ## License
 
-Not yet licensed for public reuse. Add a `LICENSE` file before sharing the code publicly.
+[MIT](LICENSE). You may use, copy and change the code, as long as the licence notice stays.
