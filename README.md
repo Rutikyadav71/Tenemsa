@@ -85,6 +85,12 @@ cd frontend && npm run lint && npm run build
 
 ## Contributing
 
+Tenemsa is a learning project and **pull requests are welcome**, from first-timers too. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) and the list of [good first issues](docs/good-first-issues.md).
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and report security problems privately ([SECURITY.md](SECURITY.md)).
+
+The rules in short:
+
 - A new feature gets its own package (backend) and its own `features/<name>` folder (frontend), with a short doc in `docs/`. Rules are in [docs/architecture.md](docs/architecture.md).
 - Every table that belongs to a company has `company_id`, and every query filters by it.
 - Database changes are new Flyway files for both PostgreSQL and MySQL, never edits to old ones.
@@ -93,4 +99,4 @@ cd frontend && npm run lint && npm run build
 
 ## License
 
-Not yet licensed for public reuse. Add a `LICENSE` file before sharing the code publicly.
+[MIT](LICENSE). You may use, copy and change the code, as long as the licence notice stays.

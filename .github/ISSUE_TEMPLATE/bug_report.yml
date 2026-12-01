@@ -1,0 +1,38 @@
+name: Bug report
+description: Something is not working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell us what you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as ...
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options: [Website (frontend), Backend / API, Platform console, ML service, Docs, Deployment / CI]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser / OS / version
+      placeholder: Chrome 130, Windows 11, v1.0.0
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Remove passwords, tokens and personal data first.

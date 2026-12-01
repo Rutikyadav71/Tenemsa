@@ -43,4 +43,5 @@ Start with [architecture.md](architecture.md): it has the pictures.
 
 ## History
 - [roadmap.md](roadmap.md): What was built, phase by phase, and what is next
+- [good-first-issues.md](good-first-issues.md): Starter tasks for new contributors
 - [CHANGELOG.md](../CHANGELOG.md): Release notes
