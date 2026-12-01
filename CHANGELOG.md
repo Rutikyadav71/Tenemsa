@@ -2,6 +2,11 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow [semantic versioning](docs/release.md).
 
+## [Unreleased]
+### Open source (Phase 13)
+- MIT licence, contributing guide, code of conduct, security policy, issue templates and good first issues. Pull requests are welcome.
+- Home page demo video ("Tenemsa in 2 minutes") with skeleton, poster, lazy loading and no layout shift.
+
 ## [1.0.0] - first release
 ### Delivery
 - GitHub Actions: CI on every pull request (backend tests, frontend lint and build, migrations on PostgreSQL 16, Docker builds), approval-gated deploy with automatic rollback, tagged releases, monthly dependency updates.

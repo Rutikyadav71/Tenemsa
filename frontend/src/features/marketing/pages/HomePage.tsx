@@ -11,6 +11,7 @@ import PrivateSection from "../components/PrivateSection";
 import Faq from "../components/Faq";
 import LatestJobs from "../components/LatestJobs";
 import WorkflowSteps from "../components/WorkflowSteps";
+import DemoVideo from "../components/DemoVideo";
 import Reveal from "../components/Reveal";
 import CountUp from "../components/CountUp";
 import { ROLES } from "../content";
@@ -36,7 +37,7 @@ export default function HomePage() {
           <p>People, leave, attendance, projects, chat and an AI assistant in one secure workspace, with the right access for owners, admins, HR, managers and employees.</p>
           <div className="mk-cta">
             <Link className="tn-btn tn-btn-primary tn-btn-lg" to="/register">Create your workspace</Link>
-            <Link className="tn-btn tn-btn-secondary tn-btn-lg" to="/how-it-works">See how it works</Link>
+            <a className="tn-btn tn-btn-secondary tn-btn-lg" href="#demo">Watch the demo</a>
           </div>
           <p className="mk-hero-note">Start on the free plan. Already have a workspace? <Link to="/workspace">Sign in</Link>.</p>
         </div>
@@ -48,6 +49,8 @@ export default function HomePage() {
           <Reveal key={x.l} delay={i * 70} variant="zoom" className="mk-stat"><strong><CountUp to={x.n} suffix={x.s} /></strong><span>{x.l}</span></Reveal>
         ))}
       </section>
+
+      <DemoVideo />
 
       <section className="mk-section" aria-labelledby="how">
         <Reveal><h2 id="how">How it works</h2><p className="mk-lead">From an empty company to a working day in four steps.</p></Reveal>
