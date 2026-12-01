@@ -227,6 +227,9 @@ Round eleven (same phase, stage 8): **recruitment**: openings, candidate pipelin
 
 Round twelve (same phase, stage 9): **payroll for India**: salary structures, PF, ESI, professional tax, TDS, monthly runs and payslips. See [payroll.md](payroll.md). This completes the round-four plan.
 
+## Phase 13: open source
+Licence (MIT), contribution guide, code of conduct, security policy, issue templates and a list of good first issues. The project now accepts pull requests. See [good-first-issues.md](good-first-issues.md).
+
 ## Ideas for the next phase
 
 Ordered by how much they matter before and just after launch. Ideas, not commitments.
