@@ -3,6 +3,10 @@
 Format follows [Keep a Changelog](https://keepachangelog.com). Versions follow [semantic versioning](docs/release.md).
 
 ## [Unreleased]
+### Security and deploys (Phase 13)
+- Fixed 9 Dependabot alerts: websocket-driver, cross-spawn, minimatch and typescript-eslint (lock file only) and Apache POI 5.3.0 to 5.4.0 (CVE-2025-31672).
+- Deploys now run only what changed: frontend only, backend only, or both (backend first).
+
 ### Open source (Phase 13)
 - MIT licence, contributing guide, code of conduct, security policy, issue templates and good first issues. Pull requests are welcome.
 - Home page demo video ("Tenemsa in 2 minutes") with skeleton, poster, lazy loading and no layout shift.

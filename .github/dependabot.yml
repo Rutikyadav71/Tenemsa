@@ -1,17 +1,44 @@
-# Opens a pull request when a library or action has an update. CI checks each one, so you only merge the green ones.
+# Opens pull requests when a library or action has an update. To keep this quiet for a one-person project:
+#   - it runs once a month,
+#   - small updates (minor and patch) are grouped into ONE pull request per area,
+#   - big version jumps (major) are ignored; upgrade those by hand when you decide to (they usually need code changes),
+#   - a Java version change is ignored: the project is built and tested on Java 21.
+# CI checks each pull request. Every merge into main starts a deploy, so merge a batch and approve only the last deploy.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
     schedule: { interval: monthly }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      backend-small-updates:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: monthly }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      frontend-small-updates:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    open-pull-requests-limit: 1
+    groups:
+      actions-updates:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: monthly }
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "maven"
+      - dependency-name: "eclipse-temurin"
