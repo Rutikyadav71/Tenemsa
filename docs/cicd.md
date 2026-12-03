@@ -26,13 +26,27 @@ The set-up steps are in [deploy-oracle.md](deploy-oracle.md) (recommended) or [d
 
 Tag `v1.0.1` and GitHub also creates a **Release** with notes from [CHANGELOG.md](../CHANGELOG.md).
 
+## Only what changed is deployed
+The first job of `deploy.yml` ("What changed") compares the merge with the previous commit on `main` and decides:
+
+| What changed | What runs |
+|---|---|
+| only `frontend/` | checks for the frontend, then the website deploy. The backend is skipped. |
+| only `backend/`, `deploy/` or `render.yaml` | checks for the backend, image build, your approval, backend deploy. The website is skipped. |
+| both | backend first, then the website (the site never calls an API that is not there yet). If the backend fails, the website is not deployed. |
+| only docs, README, licence, issue templates, Dependabot settings | nothing is deployed |
+| `deploy.yml` or `ci.yml` themselves, or a manual run | both, once, so a broken pipeline shows up now |
+| a manual rollback | backend only |
+
+The run page shows a short summary ("What this run deploys") so you can see why. Pull requests always run all four checks. To change the rules, edit the two `grep` lines in the "What changed" step.
+
 ## The files
 
 | File | Purpose |
 |---|---|
-| `.github/workflows/ci.yml` | The four checks. Runs on every pull request and every push to `main`. |
+| `.github/workflows/ci.yml` | The four checks. Runs on every pull request, and again on `main` as the first step of the deploy. |
 | `.github/workflows/deploy.yml` | Checks, image, approval, backend deploy, frontend deploy. Also a manual **Run workflow** button for emergency rollback. |
-| `.github/workflows/backup-neon.yml` | Nightly Neon database dump to Cloudflare R2 (Render + Neon setup only). |
+| `.github/workflows/backup-neon.yml` | Nightly Neon database dump to Cloudflare R2 (Render + Neon setup only; switched on with the variable `BACKUP_NEON=true`). |
 | `render.yaml` | Render service description (runs the pipeline's image, autodeploy off). |
 | `.github/workflows/release.yml` | Creates a GitHub Release when you push a `vX.Y.Z` tag. |
 | `.github/dependabot.yml` | Monthly pull requests for library updates. CI checks each one. |
@@ -68,6 +82,12 @@ Tag `v1.0.1` and GitHub also creates a **Release** with notes from [CHANGELOG.md
 2. **Make database changes backward compatible.** A rollback puts the old code back on the *new* database. Add a column first and use it in the next release; remove a column only after no running version reads it.
 3. **Secrets never go in git.** They live in GitHub Secrets (for the pipeline) and in `.env.prod` on the server.
 4. **Production never changes tables by itself** (`DDL_AUTO=validate`); only migrations do.
+
+## When Maven Central says "429 Too Many Requests"
+GitHub's build servers are shared, so Maven Central sometimes throttles them. It is not a problem in your code. The pipeline defends itself in three places:
+- The Maven wrapper download is cached and retried (`ci.yml`).
+- Libraries are pre-downloaded with retries (`backend/mvn-retry.sh`, used by `ci.yml` and by `backend/dockerfile`): two tries on Maven Central, then three tries through a Google-hosted mirror (`backend/maven-mirror-settings.xml`), waiting longer each time.
+- If a run still fails with 429 or a download error, press **Re-run failed jobs**; it normally passes a few minutes later.
 
 ## Rolling back
 
