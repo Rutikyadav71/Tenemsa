@@ -106,5 +106,5 @@ Rules that keep the site looking like a real product:
 
 
 ## Demo video on the home page
-`features/marketing/components/DemoVideo.tsx` shows the two-minute tour. Files live in `public/media/` with a version in the name (`tenemsa-demo-v1.*`), so they are cached for a year; to replace the video, add `-v2` files and change `BASE` and `POSTER` in the component.
+`features/marketing/components/DemoVideo.tsx` shows the tour. Files live in `public/media/` with a version in the name (`tenemsa-demo-v3.*`), so they are cached for a year; to replace the video, add `-v4` files and change `BASE` and `POSTER` in the component.
 How it avoids jank: the box is 16:9 from the first paint (no layout shift); an inlined 544-byte blurred preview and a shimmer show at once and the sharp poster fades in; the video element is created only when the box is within 400 px of the screen and downloads ahead only on a good connection without Data Saver; it becomes visible only when it is really playing; it pauses when scrolled away; errors show a retry button. WebM (VP9) is offered first and MP4 (H.264) second. Both are served with byte ranges, so playback starts before the whole file arrives.

@@ -11,11 +11,11 @@ import { Link } from "react-router-dom";
 import { LuPlay, LuRotateCcw } from "react-icons/lu";
 import Reveal from "./Reveal";
 
-const BASE = "/media/tenemsa-demo-v1";
-const POSTER = "/media/tenemsa-demo-v1-poster.webp";
+const BASE = "/media/tenemsa-demo-v3";
+const POSTER = "/media/tenemsa-demo-v3-poster.webp";
 const LQIP = "data:image/jpeg;base64,/9j//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgMDA4MDhAQEBAQEBMSExQUFBMTExMUFBQVFRUZGRkVFRUUFBUVGBgZGRscGxoaGRocHB4eHiQkIiIqKiszMz7/xAB3AAACAwEBAQAAAAAAAAAAAAAAAgUEAwcGAQEAAgMBAAAAAAAAAAAAAAAAAAQCBQEDEAACAgEDAwMFAQAAAAAAAAABAgAREgMxIZFhoQSBonLCQUITIxEAAgICAgIDAQEAAAAAAAAAAAECETEhEgNRkWFBcSIT/8AAEQgAEgAgAwESAAISAAMSAP/aAAwDAQACEQMRAD8A6tzLWr6NWbIFxe+LONvpYS3Fl3SSrT/UmcCbjfk0RGZaDsndcb+QYRjpIdPD/Srv9763cybS8EP9Hy5a9KvRlX9tElFJUP8AzI3Zm7nH7QBFFaSYjP3DHrZJm8vhGXyds7p0JT/iOiwvEh9OwWNnk3zl4snxIvY09pY0Mymihc3Z6GERAvQCEAADHU2hqbScchHJw7MB2YIv8z6d40BTvIPJ/9k=";
-const TITLE = "Tenemsa in 2 minutes";
-const DESCRIPTION = "A two-minute tour of Tenemsa: create a workspace, set up the company, invite and onboard an employee, plan work on a project board and let AI draft tasks.";
+const TITLE = "See Tenemsa in action";
+const DESCRIPTION = "A two-minute tour of Tenemsa: create a workspace, set up the company, invite and onboard an employee, plan work on a project board and let AI draft tasks, plus a look at the RAG knowledge base, LLM integration, AI agent, OAuth app connections and ML service.";
 
 type Phase = "idle" | "loading" | "playing" | "ended" | "error";
 
@@ -64,7 +64,7 @@ export default function DemoVideo() {
     <section className="mk-section mk-demo" id="demo" aria-labelledby="demo-h">
       <Reveal>
         <h2 id="demo-h">{TITLE}</h2>
-        <p className="mk-lead">From an empty company to a working team: sign up, set up, onboard, plan and let AI help. Sample data, real screens.</p>
+        <p className="mk-lead">From an empty company to a working team: sign up, set up, onboard, plan and let AI help, then a peek at what else is built in. Sample data, real screens.</p>
       </Reveal>
       <Reveal variant="zoom">
         <div className={`mk-vid mk-vid-${phase}`} ref={box} style={{ backgroundImage: `url(${LQIP})` }}>
@@ -81,7 +81,7 @@ export default function DemoVideo() {
           )}
           {phase === "idle" && (
             <button type="button" className="mk-vid-play" onClick={play} onPointerEnter={() => near && setWarm(goodConnection() || warm)} aria-label={`Play: ${TITLE}`}>
-              <span className="pill"><span className="pb"><LuPlay size={22} aria-hidden="true" /></span><span className="pl">Watch the 2-minute demo</span></span>
+              <span className="pill"><span className="pb"><LuPlay size={22} aria-hidden="true" /></span><span className="pl">Watch the demo</span></span>
             </button>
           )}
           {phase === "loading" && <div className="mk-vid-spin" role="status" aria-label="Loading video" />}
@@ -104,11 +104,11 @@ export default function DemoVideo() {
         </div>
       </Reveal>
       <ol className="mk-vid-steps" aria-label="What the video shows">
-        <li>Create a workspace</li><li>Set up departments</li><li>Invite and onboard</li><li>Plan on a board</li><li>AI drafts tasks</li>
+        <li>Create a workspace</li><li>Set up departments</li><li>Invite and onboard</li><li>Plan on a board</li><li>AI drafts tasks</li><li>And much more</li>
       </ol>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "VideoObject", name: TITLE, description: DESCRIPTION,
-        thumbnailUrl: `${location.origin}${POSTER}`, uploadDate: "2026-12-01", duration: "PT2M5S", contentUrl: `${location.origin}${BASE}.mp4`,
+        thumbnailUrl: `${location.origin}${POSTER}`, uploadDate: "2026-12-01", duration: "PT2M8S", contentUrl: `${location.origin}${BASE}.mp4`,
       }) }} />
     </section>
   );
