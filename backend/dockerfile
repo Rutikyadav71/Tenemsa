@@ -3,10 +3,11 @@
 FROM --platform=$BUILDPLATFORM maven:3.9.4-eclipse-temurin-21 AS build
 WORKDIR /app
 # Copy the build files first so the dependency download is cached until pom.xml changes.
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+# mvn-retry.sh tries each Maven step up to 5 times and switches to a mirror if Maven Central answers "429 Too Many Requests".
+COPY pom.xml mvn-retry.sh maven-mirror-settings.xml ./
+RUN sh mvn-retry.sh mvn -B -q dependency:go-offline
 COPY src ./src
-RUN mvn -B -q clean package -DskipTests
+RUN sh mvn-retry.sh mvn -B -q clean package -DskipTests
 
 # === Stage 2: run it, as a non-root user ===
 FROM eclipse-temurin:21-jre-alpine

@@ -8,6 +8,15 @@ name: CI
 on:
   pull_request:
   workflow_call:
+    # deploy.yml says which side changed, so a frontend-only change does not run the backend tests (and the other way round).
+    # On a pull request these inputs do not exist, so every job runs.
+    inputs:
+      run_backend:
+        type: string
+        default: "true"
+      run_frontend:
+        type: string
+        default: "true"
 
 permissions:
   contents: read
@@ -19,6 +28,7 @@ concurrency:
 jobs:
   backend:
     name: Backend tests
+    if: ${{ inputs.run_backend != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -44,6 +54,11 @@ jobs:
             sleep $((i * 15))
           done
           exit 1
+      # Libraries come from Maven Central too, which can answer "429 Too Many Requests". This step fetches them with
+      # retries and a mirror. If it still fails it does not stop the job: the real build step below then shows the error.
+      - name: Download libraries (with retries)
+        working-directory: backend
+        run: sh mvn-retry.sh ./mvnw -B -q dependency:go-offline || echo "::warning::Could not pre-download libraries, the build step will try again"
       # Runs every test (H2 in-memory database). `verify` also builds the JAR, so a broken build fails here.
       - name: Run tests
         working-directory: backend
@@ -58,6 +73,7 @@ jobs:
 
   frontend:
     name: Frontend lint and build
+    if: ${{ inputs.run_frontend != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -80,6 +96,7 @@ jobs:
 
   migrations:
     name: Database migrations on PostgreSQL 16
+    if: ${{ inputs.run_backend != 'false' }}
     # The unit tests use an in-memory database; production uses PostgreSQL.
     # This job starts the real app against a real, empty PostgreSQL and fails if any migration or table mapping is wrong.
     runs-on: ubuntu-24.04
@@ -118,6 +135,11 @@ jobs:
             sleep $((i * 15))
           done
           exit 1
+      # Libraries come from Maven Central too, which can answer "429 Too Many Requests". This step fetches them with
+      # retries and a mirror. If it still fails it does not stop the job: the real build step below then shows the error.
+      - name: Download libraries (with retries)
+        working-directory: backend
+        run: sh mvn-retry.sh ./mvnw -B -q dependency:go-offline || echo "::warning::Could not pre-download libraries, the build step will try again"
       - name: Build the JAR
         working-directory: backend
         run: bash ./mvnw -B -q package -DskipTests
@@ -150,12 +172,14 @@ jobs:
 
   docker:
     name: Docker image builds
+    if: ${{ inputs.run_backend != 'false' || inputs.run_frontend != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - name: Build backend image (not pushed)
+        if: ${{ inputs.run_backend != 'false' }}
         uses: docker/build-push-action@v6
         with:
           context: backend
@@ -163,6 +187,7 @@ jobs:
           push: false
           cache-from: type=gha,scope=backend
       - name: Build frontend image (not pushed)
+        if: ${{ inputs.run_frontend != 'false' }}
         uses: docker/build-push-action@v6
         with:
           context: frontend

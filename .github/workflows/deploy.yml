@@ -1,7 +1,14 @@
 # CD: ships a merged change to production.
 #
-#   merge to main -> checks again -> build + publish the backend image -> WAIT for your approval
+#   merge to main -> work out what changed -> checks again -> build + publish the backend image -> WAIT for your approval
 #                 -> deploy backend to the server (auto-rollback if unhealthy) -> deploy frontend to Cloudflare Pages
+#
+# Only what changed is deployed:
+#   only frontend/ changed            -> frontend only
+#   only backend/ (or deploy/, render.yaml) changed -> backend only
+#   both changed                      -> backend first, then frontend (the website never calls an API that is not there yet)
+#   only docs, README, licence ...    -> nothing is deployed
+#   the pipeline files themselves changed, or a manual run -> both
 #
 # Two backend targets, chosen by the repository variable DEPLOY_TARGET:
 #   oracle (default) -> Oracle Cloud server over SSH   (docs/deploy-oracle.md)
@@ -29,14 +36,60 @@ env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/tenemsa-backend
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the previous main commit is needed to compare with
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          ROLLBACK: ${{ inputs.rollback_to }}
+        run: |
+          backend=false; frontend=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ -n "$ROLLBACK" ]; then backend=true; else backend=true; frontend=true; fi    # a rollback only touches the backend
+            REASON="manual run"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            backend=true; frontend=true
+            REASON="could not compare with the previous commit, so everything is deployed to be safe"
+          else
+            FILES="$(git diff --name-only "$BEFORE" "$GITHUB_SHA")"
+            echo "Changed files:"; echo "$FILES"
+            if echo "$FILES" | grep -qE '^(backend/|deploy/|render\.yaml$)'; then backend=true; fi
+            if echo "$FILES" | grep -qE '^frontend/'; then frontend=true; fi
+            # Changing the pipeline itself: run everything once, so a broken pipeline shows up now and not later.
+            if echo "$FILES" | grep -qE '^\.github/workflows/(deploy|ci)\.yml$'; then backend=true; frontend=true; fi
+            REASON="files changed since the last deploy"
+          fi
+          echo "backend=$backend"   >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          {
+            echo "### What this run deploys ($REASON)"
+            echo "- Backend: **$backend**"
+            echo "- Frontend: **$frontend**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   checks:
     name: Checks
-    if: ${{ inputs.rollback_to == '' || inputs.rollback_to == null }}
+    needs: changes
+    if: ${{ (inputs.rollback_to == '' || inputs.rollback_to == null) && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') }}
     uses: ./.github/workflows/ci.yml
+    with:
+      run_backend: ${{ needs.changes.outputs.backend }}
+      run_frontend: ${{ needs.changes.outputs.frontend }}
 
   image:
     name: Build and publish backend image
-    needs: checks
+    needs: [changes, checks]
+    if: ${{ always() && needs.changes.outputs.backend == 'true' && needs.checks.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -71,9 +124,9 @@ jobs:
 
   backend:
     name: Deploy backend
-    needs: image
-    # Runs also for a manual rollback (image is skipped then), but not if something earlier failed.
-    if: ${{ always() && vars.DEPLOY_TARGET != 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
+    needs: [changes, image]
+    # Runs only when the backend changed. Runs also for a manual rollback (image is skipped then), but not if something earlier failed.
+    if: ${{ always() && needs.changes.outputs.backend == 'true' && vars.DEPLOY_TARGET != 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # "production" is configured in the repo with Required reviewers = you.
@@ -113,8 +166,8 @@ jobs:
 
   backend-render:
     name: Deploy backend (Render)
-    needs: image
-    if: ${{ always() && vars.DEPLOY_TARGET == 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
+    needs: [changes, image]
+    if: ${{ always() && needs.changes.outputs.backend == 'true' && vars.DEPLOY_TARGET == 'render' && (needs.image.result == 'success' || (inputs.rollback_to != '' && inputs.rollback_to != null)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment:
@@ -156,9 +209,10 @@ jobs:
 
   frontend:
     name: Deploy frontend
-    # Only after the backend is live, so the website never calls an API that is not there yet.
-    needs: [backend, backend-render]
-    if: ${{ always() && (needs.backend.result == 'success' || needs.backend-render.result == 'success') }}
+    # Runs only when the frontend changed. If the backend changed too, it waits until the backend is live,
+    # so the website never calls an API that is not there yet. If only the frontend changed, the backend is skipped.
+    needs: [changes, checks, backend, backend-render]
+    if: ${{ always() && needs.changes.outputs.frontend == 'true' && ((needs.changes.outputs.backend == 'true' && (needs.backend.result == 'success' || needs.backend-render.result == 'success')) || (needs.changes.outputs.backend != 'true' && needs.checks.result == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:

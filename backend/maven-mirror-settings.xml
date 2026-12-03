@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Used only by mvn-retry.sh after two failed tries: a Google-hosted copy of Maven Central, which is not rate limited the same way. -->
+<settings>
+  <mirrors>
+    <mirror>
+      <id>central-mirror</id>
+      <name>Google mirror of Maven Central</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
