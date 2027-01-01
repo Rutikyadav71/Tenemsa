@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -41,7 +41,7 @@ jobs:
       # The Maven wrapper downloads Maven from Maven Central. Keep that download between runs, and try it a few times,
       # so a short Maven Central hiccup does not fail the whole check.
       - name: Get Maven (cached, with retries)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
@@ -65,7 +65,7 @@ jobs:
         run: bash ./mvnw -B verify
       - name: Keep test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-test-reports
           path: backend/target/surefire-reports
@@ -77,8 +77,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -113,8 +113,8 @@ jobs:
           --health-cmd "pg_isready -U tenemsa -d tenemsa"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -122,7 +122,7 @@ jobs:
       # The Maven wrapper downloads Maven from Maven Central. Keep that download between runs, and try it a few times,
       # so a short Maven Central hiccup does not fail the whole check.
       - name: Get Maven (cached, with retries)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
@@ -176,11 +176,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Build backend image (not pushed)
         if: ${{ inputs.run_backend != 'false' }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: backend
           file: backend/dockerfile
@@ -188,7 +188,7 @@ jobs:
           cache-from: type=gha,scope=backend
       - name: Build frontend image (not pushed)
         if: ${{ inputs.run_frontend != 'false' }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: frontend
           push: false
